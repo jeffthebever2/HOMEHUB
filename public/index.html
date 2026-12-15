@@ -181,39 +181,38 @@
         <aside class="dash-rail" aria-label="Today">
           <section class="today">
             <div class="today-top">
-              <div>
-                <p id="homeHubTitle" class="hub-household">Home</p>
-                <p class="hub-clock" id="dashClock" aria-live="off">--:--</p>
-                <p class="hub-date" id="dashboardDate"></p>
-                <p class="hub-greeting" id="dashboardGreeting"></p>
-              </div>
+              <p id="homeHubTitle" class="hub-household">Home</p>
               <div class="today-actions">
                 <button onclick="Hub.router.go('standby')" class="icon-btn" title="Standby" aria-label="Start standby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
                 <button id="btnSignOut" class="icon-btn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
               </div>
             </div>
+            <p class="hub-clock" id="dashClock" aria-live="off">--:--</p>
+            <p class="hub-date" id="dashboardDate"></p>
+            <p class="hub-greeting" id="dashboardGreeting"></p>
+
+            <div id="dashNext" class="next-up" aria-live="polite" hidden></div>
 
             <div class="today-weather">
-              <div class="card-title">
-                <h2>Weather</h2>
+              <div class="rail-row">
+                <p class="rail-label">Weather</p>
                 <button onclick="Hub.router.go('weather')" class="card-link">Forecast</button>
               </div>
               <div id="dashboardWeather">
                 <div class="skeleton skeleton-text" style="width:80%"></div>
-                <div class="skeleton skeleton-text" style="width:60%"></div>
               </div>
             </div>
 
             <div class="today-quick">
               <button class="quick" onclick="Hub.tools?.openTimerSheet?.()"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Timer</span></button>
               <button class="quick" onclick="Hub.tools?.openNoteComposer?.()"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M15 20v-5h5M8 9h8M8 13h4"/></svg><span>Note</span></button>
-              <button class="quick" onclick="Hub.router.go('tools')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Tools</span></button>
+              <button class="quick" onclick="Hub.router.go('grocery')"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span>Grocery</span></button>
             </div>
           </section>
 
           <div id="dashTimers" class="timer-strip" aria-live="polite"></div>
 
-          <section class="card" style="margin:0;">
+          <section class="card dash-notes" style="margin:0;">
             <div class="card-title">
               <h2>Notes</h2>
               <button class="card-link" onclick="Hub.tools?.openNoteComposer?.()">Add</button>
@@ -224,7 +223,7 @@
 
         <!-- The family's day -->
         <div class="dash-main">
-          <section class="card span-2">
+          <section class="card span-2 dash-agenda">
             <div id="calendarWidget">
               <div class="skeleton skeleton-block mb-2"></div>
               <div class="skeleton skeleton-text" style="width:70%"></div>
@@ -270,7 +269,7 @@
           </section>
 
           <section class="card span-2">
-            <div class="card-title"><h2>Family photos</h2></div>
+            <div class="card-title"><h2>Family photos</h2><button class="card-link" onclick="Hub.router.go('standby')">Slideshow</button></div>
             <div id="immichDashboardWidget" class="min-h-[200px]">
               <div class="grid grid-cols-3 gap-2">
                 <div class="skeleton" style="aspect-ratio:16/9;"></div>
@@ -310,6 +309,7 @@
         <div class="mb-4" id="standbyClockBlock">
           <div id="standbyClock" class="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight mb-1"></div>
           <div id="standbyDate" class="text-base sm:text-lg md:text-xl text-gray-300 font-light"></div>
+          <p id="standbyNext" class="standby-next" hidden></p>
         </div>
 
         <!-- Info cards — hidden during quiet hours dim/deep mode -->
@@ -374,13 +374,12 @@
 
     <!-- ========== CHORES ========== -->
     <div id="choresPage" class="page">
-      <div class="max-w-7xl mx-auto p-4 md:p-6">
-        <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">Chores</h1>
-          <div class="flex gap-3 flex-wrap">
+      <div class="page-frame narrow">
+        <header class="page-head">
+          <div><h1>Chores</h1><p id="choresSub">Today's jobs and who did them</p></div>
+          <div class="actions">
+            <button id="btnManualResetChores" class="btn btn-ghost" title="Set every daily and weekly chore back to not done">Reset today</button>
             <button id="btnAddChore" class="btn btn-primary">Add chore</button>
-            <button id="btnManualResetChores" class="btn btn-secondary text-sm" title="Force-reset all daily/weekly chores to pending">Reset today</button>
-            
           </div>
         </header>
         <div id="choresList"></div>
@@ -868,13 +867,12 @@
 
     <!-- ========== GROCERY LIST ========== -->
     <div id="groceryPage" class="page">
-      <div class="max-w-5xl mx-auto p-4 md:p-6">
-        <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">Grocery List</h1>
-          
+      <div class="page-frame narrow">
+        <header class="page-head">
+          <div><h1>Grocery</h1><p>One list for the whole house</p></div>
         </header>
         <div id="groceryList">
-          <p class="text-gray-400 text-center py-8">Loading…</p>
+          <p class="empty">Loading…</p>
         </div>
       </div>
     </div>

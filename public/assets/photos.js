@@ -214,10 +214,13 @@ Hub.photos = {
         images = this._placeholders();
       }
     }
-    if (!images.length) {
-      el.innerHTML = '<p class="text-gray-400 text-sm text-center py-8">No photos available.</p>';
+    // Stand-in pictures are only for the standby backdrop; never pass them off as family photos.
+    const real = images.filter(u => !/picsum\.photos/.test(u));
+    if (!real.length) {
+      el.innerHTML = '<p class="dash-off empty">No family photos yet.</p>';
       return;
     }
+    images = real;
 
     const shuffled = [...images].sort(() => Math.random() - 0.5).slice(0, 6);
     el.innerHTML = `
@@ -225,7 +228,7 @@ Hub.photos = {
         ${shuffled.map(url => `
           <div class="aspect-video bg-gray-800 rounded-lg overflow-hidden hover:ring-2 hover:ring-blue-500 transition-all cursor-pointer">
             <img src="${Hub.utils.esc(url)}" alt="Photo" class="w-full h-full object-cover" loading="lazy"
-              onerror="this.parentElement.innerHTML='<div class=\\'flex items-center justify-center h-full text-gray-600\\'>📷</div>'">
+              onerror="this.parentElement.style.display='none'">
           </div>`).join('')}
       </div>`;
   },

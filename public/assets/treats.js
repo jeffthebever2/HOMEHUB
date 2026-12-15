@@ -332,7 +332,7 @@ Hub.treats = {
     const el = Hub.utils.$('dogStatusWidget');
     if (!el) return;
     if (!this._ensureDb()) {
-      el.innerHTML = '<p class="text-gray-400 text-sm">Firebase not configured</p>';
+      el.innerHTML = '<p class="dash-off empty">The dog tracker isn\'t set up.</p>';
       return;
     }
     try {

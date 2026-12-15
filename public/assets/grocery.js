@@ -124,53 +124,38 @@ Hub.grocery = {
       return '<option value="' + Hub.utils.esc(m) + '"' + (m === lastRequester ? ' selected' : '') + '>' + Hub.utils.esc(m) + '</option>';
     }).join('');
 
-    // Input row
-    html += '<div class="flex gap-2 mb-5">' +
-      '<select id="groceryRequester" class="input" style="width:90px;font-size:.85rem;padding:.5rem .4rem;flex-shrink:0;">' +
-        memberOptions +
-      '</select>' +
-      '<div class="relative flex-1">' +
-        '<input id="groceryInput" type="text" placeholder="Tap to type…"' +
-        ' class="input w-full pr-10" readonly onclick="Hub.grocery.openKeyboard()"' +
-        ' style="cursor:pointer;font-size:1rem;padding:.75rem 1rem;">' +
-        '<span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" style="font-size:1.1rem;">&#9000;</span>' +
-      '</div>' +
-      '<button onclick="Hub.grocery.addFromInput()" class="btn btn-primary px-6 text-base font-bold" style="min-width:80px;">+ Add</button>' +
-    '</div>';
+    // Input row: a real text box (phones bring their own keyboard); the on-screen keyboard is one tap away for the wall tablet.
+    html += '<form class="grocery-add" onsubmit="event.preventDefault();Hub.grocery.addFromInput()">' +
+      '<input id="groceryInput" type="text" class="input" placeholder="Add an item" autocomplete="off" enterkeyhint="done" aria-label="Item to add">' +
+      '<button type="button" class="icon-btn grocery-kb" onclick="Hub.grocery.openKeyboard()" title="On-screen keyboard" aria-label="Open on-screen keyboard">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>' +
+      (familyMembers.length ? '<label class="grocery-for"><span>For</span><select id="groceryRequester" class="input">' + memberOptions + '</select></label>' : '') +
+      '<button type="submit" class="btn btn-primary">Add</button>' +
+    '</form>';
 
     // Empty state
     if (pending.length === 0 && completed.length === 0) {
-      html += '<div class="text-center text-gray-500 py-12">' +
-        '<div class="text-5xl mb-3">🛒</div>' +
-        '<p class="text-lg font-semibold">List is empty</p>' +
-        '<p class="text-sm mt-1">Tap the keyboard icon to add items</p>' +
-      '</div>';
+      html += '<div class="empty-state"><p class="empty-title">The list is empty</p>' +
+        '<p class="empty">Add what the house is running low on, and it shows up here for whoever does the shopping.</p></div>';
     }
 
     // Pending
     if (pending.length > 0) {
-      html += '<div class="space-y-2 mb-4">' + pending.map(function(item) { return self._itemHTML(item); }).join('') + '</div>';
+      html += '<p class="list-head">To buy <span>' + pending.length + '</span></p><div class="list-group">' + pending.map(function(item) { return self._itemHTML(item); }).join('') + '</div>';
     } else if (pending.length === 0 && completed.length > 0) {
-      html += '<div class="text-center text-green-400 py-4 mb-2"><p class="text-2xl mb-1">✅</p><p class="font-semibold">All done!</p></div>';
+      html += '<div class="empty-state"><p class="empty-title">Everything is in the cart</p></div>';
     }
 
     // Completed
     if (completed.length > 0) {
-      html += '<div class="border-t border-gray-700 pt-4">' +
-        '<div class="flex items-center justify-between mb-3">' +
-          '<p class="text-sm font-semibold text-gray-400">Done (' + completed.length + ')</p>' +
-          '<button onclick="Hub.grocery.clearCompleted()" class="btn btn-secondary text-xs px-3 py-1">Clear done</button>' +
-        '</div>' +
-        '<div class="space-y-2 opacity-55">' + completed.map(function(item) { return self._itemHTML(item); }).join('') + '</div>' +
-      '</div>';
+      html += '<div class="list-head-row"><p class="list-head">Got it <span>' + completed.length + '</span></p>' +
+          '<button onclick="Hub.grocery.clearCompleted()" class="card-link">Clear</button></div>' +
+        '<div class="list-group is-done">' + completed.map(function(item) { return self._itemHTML(item); }).join('') + '</div>';
     }
 
     // Bulk actions
     if (this._items.length > 0) {
-      html += '<div class="mt-6 pt-4 border-t border-gray-800 flex gap-2">' +
-        '<button onclick="Hub.grocery.clearCompleted()" class="btn btn-secondary text-sm flex-1">Clear Done</button>' +
-        '<button onclick="Hub.grocery.confirmClearAll()" class="btn btn-secondary text-sm flex-1" style="color:var(--negative);border-color:rgba(239,68,68,.4);">Clear All</button>' +
-      '</div>';
+      html += '<div class="list-foot"><button onclick="Hub.grocery.confirmClearAll()" class="btn btn-ghost list-danger">Clear the whole list</button></div>';
     }
 
     el.innerHTML = html;
@@ -219,23 +204,17 @@ Hub.grocery = {
   },
 
   _itemHTML(item) {
-    var done    = item.done;
-    var textCls = done ? 'line-through text-gray-500' : 'text-white';
-    var check   = done
-      ? '<span style="color:var(--positive);font-size:1.2rem;">✓</span>'
-      : '<div style="width:22px;height:22px;border:2px solid #4b5563;border-radius:4px;flex-shrink:0;"></div>';
+    var done = item.done;
     var requester = item.requested_by || item.added_by_name || '';
-    var who = requester
-      ? '<span class="text-xs text-gray-600 ml-1">' + Hub.utils.esc(requester) + '</span>' : '';
-    var dragAttr = !done ? ' draggable="true" class="grocery-drag-item"' : '';
-    return '<div class="card flex items-center gap-3' + (done ? '' : '') + ' active:opacity-70"' +
-      ' data-id="' + item.id + '"' + dragAttr +
-      ' style="padding:.85rem 1rem;margin:0;cursor:pointer;" onclick="Hub.grocery.toggle(\'' + item.id + '\')">' +
-      '<span style="min-width:26px;display:flex;align-items:center;">' + check + '</span>' +
-      '<span class="flex-1 text-base ' + textCls + '">' + Hub.utils.esc(item.text) + who + '</span>' +
-      '<button onclick="event.stopPropagation();Hub.grocery.remove(\'' + item.id + '\')"' +
-      ' class="text-gray-600 hover:text-red-400 text-xl px-1 flex-shrink-0"' +
-      ' style="background:none;border:none;cursor:pointer;line-height:1;">✕</button>' +
+    var who = requester ? '<span class="li-sub">' + Hub.utils.esc(requester) + '</span>' : '';
+    var drag = done ? '' : ' draggable="true"';
+    return '<div class="li' + (done ? ' is-done' : ' grocery-drag-item') + '" data-id="' + item.id + '"' + drag +
+      ' role="button" tabindex="0" aria-pressed="' + (done ? 'true' : 'false') + '"' +
+      ' onclick="Hub.grocery.toggle(\'' + item.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();Hub.grocery.toggle(\'' + item.id + '\')}">' +
+      '<span class="li-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+      '<span class="li-text"><span class="li-title">' + Hub.utils.esc(item.text) + '</span>' + who + '</span>' +
+      '<button class="li-x" onclick="event.stopPropagation();Hub.grocery.remove(\'' + item.id + '\')" aria-label="Remove ' + Hub.utils.esc(item.text) + '">' +
+        '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
     '</div>';
   },
 

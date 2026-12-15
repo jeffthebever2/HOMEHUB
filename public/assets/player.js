@@ -690,7 +690,7 @@ Hub.player = {
 
     if (!this.state.currentSource) {
       container.innerHTML = isStandby
-        ? '<p class="text-gray-400">Nothing playing</p>'
+        ? '<p class="text-gray-400 player-idle">Nothing playing</p>'
         : `<div class="player-idle flex flex-col items-center justify-center gap-3 py-6 text-gray-500">
              <div style="width:64px;height:64px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
              <p class="text-sm">Nothing playing</p>

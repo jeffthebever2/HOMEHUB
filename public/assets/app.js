@@ -822,17 +822,17 @@ Hub.app = {
       const data = await Hub.db.loadChoreLeaderboard(Hub.state.household_id, 7);
 
       if (!data.length) {
-        el.innerHTML = '<p class="text-gray-400 text-sm">No chores completed yet this week.</p>';
+        el.innerHTML = '<p class="empty">Nobody has finished a chore this week yet.</p>';
         return;
       }
 
-      const medals = ['🥇','🥈','🥉'];
+      const medals = [];
       const max    = data[0].count;
 
       el.innerHTML = data.map((entry, i) => {
         const pct   = max > 0 ? Math.round((entry.count / max) * 100) : 0;
         const medal = medals[i] || '';
-        const bar   = i === 0 ? 'bg-yellow-500' : i === 1 ? 'bg-gray-400' : i === 2 ? 'bg-orange-400' : 'bg-blue-600';
+        const bar   = i === 0 ? 'lb-lead' : 'lb-rest';
         return `
           <div class="flex items-center gap-3 mb-3 last:mb-0">
             <span class="text-lg w-6 text-center flex-shrink-0">${medal || `<span class="text-gray-600 text-sm font-bold">${i+1}</span>`}</span>

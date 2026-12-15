@@ -377,6 +377,14 @@ Hub.standby = {
         return;
       }
 
+      const nx = document.getElementById('standbyNext');
+      if (nx) {
+        const now = new Date();
+        const nextEv = events.find(ev => ev.start?.dateTime && new Date(ev.start.dateTime) > now && Hub.calendar._isToday(new Date(ev.start.dateTime)));
+        nx.hidden = !nextEv;
+        if (nextEv) nx.innerHTML = '<span>Next</span> ' + Hub.utils.esc(nextEv.summary || 'Untitled') + ' at ' +
+          Hub.utils.esc(new Date(nextEv.start.dateTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+      }
       el.innerHTML = events.slice(0, 3).map(event => {
         const start     = event.start?.dateTime || event.start?.date;
         if (!start) return '';
@@ -424,7 +432,7 @@ Hub.standby = {
       });
 
       if (!pending.length) {
-        el.innerHTML = '<p class="text-gray-500">All caught up! 🎉</p>';
+        el.innerHTML = '<p class="text-gray-500">All done for today</p>';
         return;
       }
 

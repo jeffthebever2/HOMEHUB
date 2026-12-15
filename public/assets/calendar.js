@@ -391,6 +391,7 @@ Hub.calendar = {
 
     const events = await this.getUpcomingEvents(15); // Get more events for better organization
 
+    if (events && events.error) { const nx = document.getElementById('dashNext'); if (nx) nx.hidden = true; }
     if (isFeed && events.error) {
       const msg = events.notLinked
         ? 'Add your calendar\'s secret iCal address to show events here.'
@@ -424,6 +425,7 @@ Hub.calendar = {
     }
 
     if (!events || events.length === 0) {
+      this._renderNextUp([]);
       widget.innerHTML = `
         <div class="text-center py-4">
           <p class="text-gray-400 text-sm mb-2">No upcoming events</p>
@@ -435,132 +437,94 @@ Hub.calendar = {
       return;
     }
 
-    // Organize events by time period
+    widget.innerHTML = this._agendaHtml(events, isFeed);
+    this._renderNextUp(events);
+  },
+
+  /** Day-grouped agenda for the home screen: Today, Tomorrow, then dated days. */
+  _agendaHtml(events, isFeed) {
+    const esc = Hub.utils.esc;
     const now = new Date();
-    const todayEvents = [];
-    const tomorrowEvents = [];
-    const upcomingEvents = [];
-
-    events.forEach(event => {
-      const start = event.start.dateTime || event.start.date;
-      const startDate = new Date(start);
-      
-      if (this._isToday(startDate)) {
-        todayEvents.push(event);
-      } else if (this._isTomorrow(startDate)) {
-        tomorrowEvents.push(event);
-      } else {
-        upcomingEvents.push(event);
-      }
-    });
-
-    // Helper function to render an event
-    const renderEvent = (event, showDate = false) => {
-      const start = event.start.dateTime || event.start.date;
-      const startDate = new Date(start);
-      const timeLabel = event.start.dateTime 
-        ? startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-        : 'All day';
-      
-      const dateLabel = showDate 
-        ? startDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-        : '';
-
-      return `
-        <div class="flex items-center gap-3 py-2 px-3 rounded hover:bg-gray-700 transition-colors">
-          <div class="text-xs font-medium text-blue-400 w-16 flex-shrink-0">
-            ${Hub.utils.esc(timeLabel)}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="font-medium text-sm truncate">${Hub.utils.esc(event.summary || 'Untitled')}</div>
-            ${showDate ? `<div class="text-xs text-gray-500">${Hub.utils.esc(dateLabel)}</div>` : ''}
-          </div>
-        </div>
-      `;
+    const dayKey = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const groups = new Map();
+    for (const ev of events) {
+      const startDate = new Date(ev.start.dateTime || ev.start.date);
+      const k = dayKey(startDate);
+      if (!groups.has(k)) groups.set(k, { date: startDate, items: [] });
+      groups.get(k).items.push(ev);
+    }
+    const timeParts = (d) => {
+      const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const m = t.match(/^(.*)\s(AM|PM)$/);
+      return m ? `${esc(m[1])}<small>${m[2]}</small>` : esc(t);
     };
-
-    // Build HTML sections
-    let sectionsHtml = '';
-
-    // TODAY section
-    if (todayEvents.length > 0) {
-      sectionsHtml += `
-        <div class="mb-4">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-green-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-green-400">Today</h4>
-            <span class="text-xs text-gray-500">${todayEvents.length} event${todayEvents.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${todayEvents.map(e => renderEvent(e, false)).join('')}
-          </div>
-        </div>
-      `;
+    let shown = 0;
+    const days = [];
+    for (const g of groups.values()) {
+      if (shown >= 8) break;
+      const label = this._isToday(g.date) ? 'Today' : this._isTomorrow(g.date) ? 'Tomorrow'
+        : g.date.toLocaleDateString('en-US', { weekday: 'long' });
+      const sub = g.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const rows = g.items.slice(0, 8 - shown).map(ev => {
+        shown++;
+        const s = new Date(ev.start.dateTime || ev.start.date);
+        const e = ev.end && (ev.end.dateTime || ev.end.date) ? new Date(ev.end.dateTime || ev.end.date) : null;
+        const allDay = !ev.start.dateTime;
+        const past = !allDay && e && e < now;
+        const live = !allDay && s <= now && (!e || e > now);
+        const until = !allDay && e ? 'until ' + e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+        return `<li class="agenda-ev${past ? ' is-past' : ''}${live ? ' is-now' : ''}${allDay ? ' is-allday' : ''}">
+          <span class="agenda-time">${allDay ? 'All day' : timeParts(s)}</span>
+          <span class="agenda-text"><span class="agenda-title">${esc(ev.summary || 'Untitled')}</span>${live ? '<span class="agenda-sub">Happening now</span>' : until ? `<span class="agenda-sub">${esc(until)}</span>` : ''}</span>
+        </li>`;
+      }).join('');
+      days.push(`<section class="agenda-day"><h3><span>${esc(label)}</span><span class="agenda-date">${esc(sub)}</span></h3><ul>${rows}</ul></section>`);
     }
-
-    // TOMORROW section
-    if (tomorrowEvents.length > 0) {
-      sectionsHtml += `
-        <div class="mb-4">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-blue-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-blue-400">Tomorrow</h4>
-            <span class="text-xs text-gray-500">${tomorrowEvents.length} event${tomorrowEvents.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${tomorrowEvents.map(e => renderEvent(e, false)).join('')}
-          </div>
+    const offline = events.isOfflineCache ? '<span class="agenda-flag">Saved copy</span>' : '';
+    return `<div class="agenda">
+      <div class="card-title"><h2>Calendar${offline}</h2>
+        <div class="agenda-actions">
+          ${isFeed ? '' : '<button onclick="Hub.calendar.createQuickEvent()" class="card-link">Add</button>'}
+          <button onclick="Hub.calendar.refreshCalendar()" class="card-link" aria-label="Refresh calendar">Refresh</button>
         </div>
-      `;
-    }
-
-    // COMING UP section (limit to 5 to save space)
-    if (upcomingEvents.length > 0) {
-      const limitedUpcoming = upcomingEvents.slice(0, 5);
-      sectionsHtml += `
-        <div>
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-gray-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-gray-400">Coming Up</h4>
-            <span class="text-xs text-gray-500">${limitedUpcoming.length}${upcomingEvents.length > 5 ? '+' : ''} event${limitedUpcoming.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${limitedUpcoming.map(e => renderEvent(e, true)).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    // Show message if no events today/tomorrow but have upcoming
-    if (todayEvents.length === 0 && tomorrowEvents.length === 0 && upcomingEvents.length > 0) {
-      sectionsHtml = `
-        <div class="bg-gray-800 bg-opacity-50 rounded-lg p-3 mb-4 text-center">
-          <p class="text-sm text-gray-400">✨ Nothing today or tomorrow</p>
-          <p class="text-xs text-gray-500 mt-1">Your next event is coming up</p>
-        </div>
-      ` + sectionsHtml;
-    }
-
-    const offlineBadge = events.isOfflineCache 
-      ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-900 bg-opacity-40 text-yellow-400 border border-yellow-800 font-normal ml-2">Offline Cache</span>`
-      : '';
-
-    widget.innerHTML = `
-      <div>
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-lg flex items-center">Calendar${offlineBadge}</h3>
-          <div class="flex gap-2">
-            ${isFeed ? '' : `<button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-green-400 hover:text-green-300 font-medium">
-              + Add
-            </button>`}
-            <button onclick="Hub.calendar.refreshCalendar()" class="text-xs text-blue-400 hover:text-blue-300">
-              Refresh
-            </button>
-          </div>
-        </div>
-        ${sectionsHtml}
       </div>
-    `;
+      ${days.join('')}
+    </div>`;
+  },
+
+  /** "Next up" on the home screen rail: the next event that hasn't started, with how long until it does. */
+  _renderNextUp(events) {
+    const el = document.getElementById('dashNext');
+    if (!el) return;
+    this._nextEvents = events;
+    if (!this._nextTimer) this._nextTimer = setInterval(() => this._renderNextUp(this._nextEvents), 60000);
+    const now = new Date();
+    const list = Array.isArray(events) ? events : [];
+    const live = list.find(ev => ev.start?.dateTime && new Date(ev.start.dateTime) <= now && ev.end?.dateTime && new Date(ev.end.dateTime) > now);
+    const next = list.find(ev => ev.start?.dateTime && new Date(ev.start.dateTime) > now);
+    const pick = live || next;
+    if (!pick) {
+      el.innerHTML = '<p class="next-label">Next up</p><p class="next-none">Nothing else on the calendar.</p>';
+      el.hidden = false;
+      return;
+    }
+    const s = new Date(pick.start.dateTime);
+    const at = s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const day = this._isToday(s) ? '' : this._isTomorrow(s) ? 'Tomorrow, ' : s.toLocaleDateString('en-US', { weekday: 'short' }) + ', ';
+    let when;
+    if (pick === live) {
+      const e = new Date(pick.end.dateTime);
+      when = 'Now, until ' + e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } else {
+      const mins = Math.round((s - now) / 60000);
+      const rel = mins < 1 ? 'starting now' : mins < 90 ? `in ${mins} min` : mins < 60 * 12 ? `in ${Math.round(mins / 60)} hr` : '';
+      when = day + at + (rel ? ' · ' + rel : '');
+    }
+    el.hidden = false;
+    el.classList.toggle('is-now', pick === live);
+    el.innerHTML = `<p class="next-label">${pick === live ? 'Happening now' : 'Next up'}</p>
+      <p class="next-title">${Hub.utils.esc(pick.summary || 'Untitled')}</p>
+      <p class="next-when">${Hub.utils.esc(when)}</p>`;
   },
 
   /**

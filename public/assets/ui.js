@@ -200,7 +200,7 @@ Hub.ui = {
       if (hour >= 12 && hour < 17) greeting = 'Good afternoon';
       else if (hour >= 17) greeting = 'Good evening';
       
-      el.textContent = `${greeting}, ${displayName}`;
+      el.textContent = greeting;
       const hh = Hub.utils.$('homeHubTitle');
       if (hh && window.HOME_HUB_CONFIG?.householdDisplayName) hh.textContent = window.HOME_HUB_CONFIG.householdDisplayName;
     } else {
