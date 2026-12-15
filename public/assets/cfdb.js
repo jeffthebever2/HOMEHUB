@@ -144,6 +144,22 @@
   };
 
   window.supabase = { createClient: () => client };
+
+  // Send browser errors to HomeHub's own log in D1 (system_logs), so a blank
+  // or broken screen on a phone can be looked into. At most 8 per page load.
+  let reported = 0;
+  window.HubReportError = function (where, err) {
+    if (reported >= 8) return;
+    reported++;
+    const msg = String((err && (err.stack || err.message)) || err || 'unknown').slice(0, 900);
+    const ua = (navigator.userAgent || '').slice(0, 160);
+    client.from('system_logs').insert({
+      source: 'browser', service: String(where || 'error').slice(0, 60), status: 'error',
+      message: msg + ' | ' + location.hash + ' | ' + ua,
+    }).then(() => {}, () => {});
+  };
+  window.addEventListener('error', (e) => window.HubReportError('window', e.error || e.message));
+  window.addEventListener('unhandledrejection', (e) => window.HubReportError('promise', e.reason));
   window.HubCloudflare = {
     client,
     /** Called at the end of supabase.js to swap in the Access-based login. */

@@ -7,7 +7,7 @@ import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
 import './hub.css';
 
-import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
+import { Component, StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { Theme } from '@astryxdesign/core/theme';
@@ -31,6 +31,31 @@ function HubTheme({ children }) {
     return () => mo.disconnect();
   }, []);
   return <Theme theme={neutralTheme} mode={mode}>{children}</Theme>;
+}
+
+// If any Astryx part fails to draw, React would remove the whole shell and,
+// with it, the page tree inside it, leaving a blank screen. This keeps the
+// app usable instead: a part that fails just isn't shown, and if the shell
+// itself fails the vanilla pages go back on screen without it.
+const isChunkError = (e) => /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch dynamically/i.test(String(e?.message || e));
+function reloadOnceForNewVersion() {
+  try {
+    if (sessionStorage.getItem('hub.chunkReload')) return false;
+    sessionStorage.setItem('hub.chunkReload', '1');
+  } catch (_) { return false; }
+  window.location.reload();
+  return true;
+}
+class Guard extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) {
+    console.error('[HubUI] ' + (this.props.name || 'part') + ' failed:', error);
+    window.HubReportError?.('ui:' + (this.props.name || 'part'), error);
+    if (isChunkError(error) && reloadOnceForNewVersion()) return;
+    this.props.onFail?.();
+  }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
 function mount() {
@@ -60,12 +85,20 @@ function mount() {
   }
 
   document.documentElement.classList.add('has-astryx-shell');
+  const restoreVanilla = () => {
+    // Put the page tree back where it started and bring back the old nav.
+    if (!appEl.isConnected) rootEl.parentNode.insertBefore(appEl, rootEl.nextSibling);
+    document.documentElement.classList.remove('has-astryx-shell');
+  };
+  // Once the page has run for a while without a chunk error, allow the
+  // one-time reload again for the next new version.
+  setTimeout(() => { try { sessionStorage.removeItem('hub.chunkReload'); } catch (_) { /* ignore */ } }, 20000);
   createRoot(rootEl).render(
     <StrictMode>
       <HubTheme>
-        <Shell appEl={appEl} />
-        {toolsHost ? createPortal(<Suspense fallback={null}><ToolsPage /></Suspense>, toolsHost) : null}
-        {settingsHost ? createPortal(<Suspense fallback={null}><SettingsPage /></Suspense>, settingsHost) : null}
+        <Guard name="shell" onFail={restoreVanilla}><Shell appEl={appEl} /></Guard>
+        {toolsHost ? createPortal(<Guard name="tools"><Suspense fallback={null}><ToolsPage /></Suspense></Guard>, toolsHost) : null}
+        {settingsHost ? createPortal(<Guard name="settings"><Suspense fallback={null}><SettingsPage /></Suspense></Guard>, settingsHost) : null}
       </HubTheme>
     </StrictMode>
   );
