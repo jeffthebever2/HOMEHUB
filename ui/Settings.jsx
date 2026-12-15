@@ -80,6 +80,49 @@ function LocationSection({ v, set }) {
   );
 }
 
+function FeedCalendarSection() {
+  const [info, setInfo] = useState(null);
+  const check = useCallback(async () => {
+    setInfo({ state: 'loading' });
+    try {
+      const res = await fetch('/api/calendar?max=50', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      const d = await res.json();
+      setInfo({ state: 'done', linked: !!d.linked, feeds: d.feeds || [], count: (d.events || []).length });
+      if (Hub().calendar) { Hub().calendar._cache = null; }
+    } catch { setInfo({ state: 'error' }); }
+  }, []);
+  useEffect(() => { check(); }, [check]);
+  const feeds = info?.feeds || [];
+  return (
+    <Section title="Calendars" description="The home screen reads your calendar from its secret iCal address.">
+      <Card>
+        <VStack gap={3}>
+          {info?.state === 'loading' && <Text color="secondary">Checking your calendar link…</Text>}
+          {info?.state === 'error' && <Text color="error">Couldn’t check the calendar link just now.</Text>}
+          {info?.state === 'done' && !info.linked && (
+            <VStack gap={2}>
+              <Text>No calendar is linked yet.</Text>
+              <Text color="secondary">In Google Calendar on a computer, open Settings, pick your calendar, and copy “Secret address in iCal format”. Save it as the secret ICAL_URL on the HomeHub Pages project. To show more than one calendar, put the addresses in the same secret, separated by commas.</Text>
+            </VStack>
+          )}
+          {info?.state === 'done' && info.linked && feeds.map((f, i) => (
+            <HStack key={i} gap={2} alignItems="center">
+              <span className="hub-cal-dot" style={{ background: f.ok ? 'var(--color-accent)' : 'var(--color-error, #c33)' }} />
+              <Text>{f.name || 'Calendar'}</Text>
+              <Text type="supporting" color="secondary">{f.hint}{f.ok ? ` · ${f.count} upcoming` : ' · couldn’t be read'}</Text>
+            </HStack>
+          ))}
+          {info?.state === 'done' && info.linked && (
+            <Text type="supporting" color="secondary">The address stays on the server. Only its last few characters show here.</Text>
+          )}
+          <div><Button label="Check again" variant="secondary" onClick={check} isDisabled={info?.state === 'loading'} /></div>
+        </VStack>
+      </Card>
+    </Section>
+  );
+}
+
 function CalendarsSection({ v, set }) {
   const [list, setList] = useState(null);
   const [state, setState] = useState('idle');
@@ -95,13 +138,7 @@ function CalendarsSection({ v, set }) {
     if (on) next.add(id); else next.delete(id);
     set({ selected_calendars: [...next] });
   };
-  if (window.HOME_HUB_CONFIG?.backend === 'd1') {
-    return (
-      <Section title="Calendars" description="Pick which Google Calendars show on the home screen.">
-        <Card><Text color="secondary">Your calendar isn’t linked to this site yet. Nothing here needs changing for now.</Text></Card>
-      </Section>
-    );
-  }
+  if (window.HOME_HUB_CONFIG?.backend === 'd1') return <FeedCalendarSection />;
   return (
     <Section title="Calendars" description="Pick which Google Calendars show on the home screen.">
       <Card>
@@ -353,7 +390,7 @@ export function SettingsPage() {
           {SECTIONS.map(([id, label]) => <Tab key={id} value={id} label={label} />)}
         </TabList>
         {body}
-        {SAVES.has(section) && (
+        {SAVES.has(section) && !(section === 'calendars' && window.HOME_HUB_CONFIG?.backend === 'd1') && (
           <HStack gap={3} alignItems="center">
             <div className="hub-noshrink">
               <Button label={saving ? 'Saving…' : 'Save settings'} variant="primary" isDisabled={saving || !dirty} onClick={save} />

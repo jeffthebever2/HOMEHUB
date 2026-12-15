@@ -122,11 +122,40 @@ Hub.calendar = {
   },
 
   /**
+   * On the Cloudflare site, events come from the household's iCal link,
+   * read on the server by /api/calendar. The link itself never reaches here.
+   */
+  async _getFeedEvents(maxResults = 10) {
+    const now = Date.now();
+    if (this._cache && (now - this._cacheTime) < this.CACHE_TTL) return this._cache;
+    try {
+      const res = await fetch(`/api/calendar?max=${Math.max(maxResults, 20)}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('status ' + res.status);
+      const data = await res.json();
+      if (!data.linked) return { error: 'not-linked', notLinked: true };
+      const events = (data.events || []).slice(0, maxResults);
+      this.feedStatus = data.feeds || [];
+      if (!events.length && this.feedStatus.length && this.feedStatus.every((f) => !f.ok)) {
+        return { error: "Couldn't read your calendar link. Check that the iCal address is still current." };
+      }
+      this._cache = events; this._cacheTime = now;
+      try { localStorage.setItem('hub_cached_calendar_events', JSON.stringify({ events, timestamp: now })); } catch (_) {}
+      return events;
+    } catch (e) {
+      console.warn('[Calendar] Feed fetch failed:', e?.message || e);
+      const cached = this._getLocalEventsCache();
+      if (cached) return cached;
+      return { error: "Couldn't reach the calendar right now." };
+    }
+  },
+
+  /**
    * Fetch upcoming events from user's selected calendars
    * @param {number} maxResults - Maximum number of events to fetch per calendar
    * @returns {Array|Object} Array of events or error object
    */
   async getUpcomingEvents(maxResults = 10) {
+    if (window.HOME_HUB_CONFIG?.backend === 'd1') return this._getFeedEvents(maxResults);
     try {
       // Check cache first
       const now = Date.now();
@@ -356,14 +385,19 @@ Hub.calendar = {
 
     // On the Cloudflare site there is no Google sign-in yet, so say so plainly
     // instead of offering a Reconnect button that can't work.
-    if (window.HOME_HUB_CONFIG?.backend === 'd1') {
-      widget.innerHTML = '<div class="rounded-lg p-4 text-center"><p class="text-sm font-medium mb-1">Calendar</p><p class="text-xs text-gray-400">Your calendar isn\'t linked to this site yet.</p></div>';
-      return;
-    }
+    const isFeed = window.HOME_HUB_CONFIG?.backend === 'd1';
 
     widget.innerHTML = '<div class="animate-pulse text-gray-400 text-sm">Loading calendar...</div>';
 
     const events = await this.getUpcomingEvents(15); // Get more events for better organization
+
+    if (isFeed && events.error) {
+      const msg = events.notLinked
+        ? 'Add your calendar\'s secret iCal address to show events here.'
+        : events.error;
+      widget.innerHTML = `<div class="rounded-lg p-4 text-center"><p class="text-sm font-medium mb-1">Calendar</p><p class="text-xs text-gray-400 mb-2">${Hub.utils.esc(msg)}</p>${events.notLinked ? '<button onclick="Hub.router.go(\'settings\')" class="text-xs text-blue-400 hover:text-blue-300">How to link it</button>' : '<button onclick="Hub.calendar.refreshCalendar()" class="text-xs text-blue-400 hover:text-blue-300">Try again</button>'}</div>`;
+      return;
+    }
 
     if (events.error) {
       // Check if it's a simple re-auth issue
@@ -393,9 +427,9 @@ Hub.calendar = {
       widget.innerHTML = `
         <div class="text-center py-4">
           <p class="text-gray-400 text-sm mb-2">No upcoming events</p>
-          <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-blue-400 hover:text-blue-300">
+          ${isFeed ? '' : `<button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-blue-400 hover:text-blue-300">
             + Create Event
-          </button>
+          </button>`}
         </div>
       `;
       return;
@@ -516,9 +550,9 @@ Hub.calendar = {
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-bold text-lg flex items-center">Calendar${offlineBadge}</h3>
           <div class="flex gap-2">
-            <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-green-400 hover:text-green-300 font-medium">
+            ${isFeed ? '' : `<button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-green-400 hover:text-green-300 font-medium">
               + Add
-            </button>
+            </button>`}
             <button onclick="Hub.calendar.refreshCalendar()" class="text-xs text-blue-400 hover:text-blue-300">
               Refresh
             </button>
