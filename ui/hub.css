@@ -1,0 +1,115 @@
+/* ============================================================
+   HomeHub on Astryx
+   1. Point HomeHub's role tokens (meta.css) at Astryx's theme tokens,
+      so pages not yet moved to Astryx components still share its
+      colours, type, radii and borders.
+   2. The few HomeHub-only pieces Astryx has no component for
+      (big tabular numbers, note colour bars, the moon).
+   ============================================================ */
+
+:root[data-astryx-theme] {
+  --canvas:        var(--color-background-body);
+  --surface:       var(--color-background-card);
+  --surface-2:     var(--color-neutral);
+  --surface-3:     var(--color-overlay-pressed);
+  --hover:         var(--color-overlay-hover);
+  --press:         var(--color-overlay-pressed);
+  --divider:       var(--color-border);
+  --scrim:         var(--color-overlay);
+
+  --text:          var(--color-text-primary);
+  --text-2:        var(--color-text-secondary);
+  --text-3:        var(--color-text-disabled);
+  --text-on-accent: var(--color-on-accent);
+
+  --accent:        var(--color-accent);
+  --accent-hover:  color-mix(in srgb, var(--color-accent) 86%, var(--color-background-body));
+  --accent-text:   var(--color-text-accent);
+  --accent-soft:   var(--color-neutral);
+  --positive:      var(--color-success);
+  --positive-text: var(--color-text-success);
+  --warning:       var(--color-warning);
+  --warning-text:  var(--color-text-warning);
+  --negative:      var(--color-error);
+  --negative-text: var(--color-text-error);
+  --special:       light-dark(#7a3fd6, #b99cff);
+
+  --r-sm:   var(--radius-inner, 6px);
+  --r-md:   var(--radius-element);
+  --r-lg:   var(--radius-container);
+  --shadow-pop: var(--shadow-high, 0 12px 28px rgba(0,0,0,.3));
+
+  --font: var(--font-family-body);
+}
+
+/* The Astryx shell replaces the old bottom bar. */
+html.has-astryx-shell #mainNav { display: none !important; }
+html.has-astryx-shell body.show-nav { padding-bottom: 0; }
+html.has-astryx-shell { --nav-h: 0px; }
+
+/* No navigation before sign-in or on the standby (photo frame) screen. */
+body:not(.show-nav) .astryx-app-shell-sidenav,
+body:not(.show-nav) .astryx-app-shell-header,
+body.standby-mode .astryx-app-shell-sidenav,
+body.standby-mode .astryx-app-shell-header { display: none !important; }
+
+/* Vanilla cards adopt Astryx's card treatment: border, no fill change. */
+html.has-astryx-shell .card {
+  background: var(--color-background-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  box-shadow: none;
+}
+
+.hub-main { min-width: 0; }
+
+/* ── HomeHub-only pieces ─────────────────────────────────── */
+.hub-card-title { font-size: var(--text-heading-4-size, 1.0625rem); line-height: 1.3; margin: 0; }
+
+.hub-bignum {
+  font-family: var(--font-family-body);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+.hub-bignum.is-error { color: var(--color-text-error); }
+
+.hub-center { display: flex; justify-content: center; padding-block: 4px; }
+
+.hub-pick {
+  display: grid; place-items: center; min-height: 72px;
+  border-radius: var(--radius-element);
+  background: var(--color-neutral);
+  animation: hub-pop .22s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes hub-pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hub-pick { animation: none; } }
+
+.hub-cd-days {
+  min-width: 2.5ch; text-align: start;
+  font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.hub-note {
+  padding: 10px 8px 10px 12px;
+  border-radius: var(--radius-element);
+  background: var(--color-neutral);
+  border-inline-start: 3px solid var(--note-c, var(--color-info));
+}
+.hub-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--note-c); }
+.is-blue   { --note-c: var(--color-info); }
+.is-green  { --note-c: var(--color-success); }
+.is-yellow { --note-c: var(--color-warning); }
+.is-red    { --note-c: var(--color-error); }
+.is-purple { --note-c: light-dark(#7a3fd6, #b99cff); }
+
+.hub-moon-dark { fill: #3a3a3a; }
+.hub-moon-lit  { fill: #f3f0e6; }
+
+.hub-laps { max-height: 160px; overflow: auto; }
+.hub-lap { padding-block: 6px; border-top: 1px solid var(--color-border); }
+.hub-noshrink { flex-shrink: 0; }

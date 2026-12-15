@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" class="dark" data-theme="dark">
+<html lang="en" class="dark" data-theme="dark" data-astryx-theme="neutral">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>HomeHub</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="shortcut icon" href="/favicon.svg">
-  <meta name="theme-color" content="#18191a">
+  <meta name="theme-color" content="#1b1b1b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,9 +46,12 @@
   <script src="config.js"></script>
 
   <!-- Design system (tokens, components, Tailwind colour remap). Loaded after Tailwind so it wins. -->
+  <!-- Astryx, Meta's design system: theme, fonts and components. Built from ui/ by `npm run build:ui`. -->
+  <link rel="stylesheet" href="ui/hub-ui.css">
   <link rel="stylesheet" href="assets/meta.css">
 </head>
 <body>
+  <div id="hub-shell"></div>
   <div id="app">
     <!-- Banner spacer — height managed by JS to push content below alert banner -->
     <div id="bannerSpacer" style="height:0;transition:height .2s ease;flex-shrink:0;"></div>
@@ -1059,6 +1062,7 @@
   <script src="assets/notifications.js"></script>
   <script src="assets/tools.js"></script>
   <script src="assets/app.js"></script>
+  <script type="module" src="ui/hub-ui.js"></script>
 
   <!-- Service Worker registration (PWA — no UI here, install UI lives in Admin Panel only) -->
   <script>

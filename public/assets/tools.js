@@ -24,6 +24,12 @@ Hub.tools = (() => {
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const pad = (n) => String(n).padStart(2, '0');
 
+  // Change feed for the React (Astryx) Tools page: every render below calls emit().
+  const subs = new Set();
+  let version = 0, snap = null;
+  function emit() { version++; subs.forEach(fn => { try { fn(); } catch (e) { console.error('[Tools] subscriber', e); } }); }
+  function subscribe(fn) { subs.add(fn); return () => subs.delete(fn); }
+
   // ── Formatting ────────────────────────────────────────────
   function fmtLeft(ms) {
     const t = Math.max(0, Math.ceil(ms / 1000));
@@ -64,7 +70,7 @@ Hub.tools = (() => {
     try { pref = localStorage.getItem('hub.theme') || 'dark'; } catch { /* storage blocked */ }
     const t = resolveTheme(pref);
     document.documentElement.setAttribute('data-theme', t);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#242526');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#1b1b1b');
     document.querySelectorAll('[data-theme-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === pref)));
   }
   function setTheme(pref) {
@@ -114,7 +120,7 @@ Hub.tools = (() => {
     for (const t of timers) {
       if (!t.done && t.paused == null && t.ends <= Date.now()) { t.done = true; fired = t; }
     }
-    if (fired) { saveTimers(); startAlarm(fired); }
+    if (fired) { saveTimers(); startAlarm(fired); emit(); }
     updateTimerText();
   }
   function updateTimerText() {
@@ -139,6 +145,7 @@ Hub.tools = (() => {
           <button class="icon-btn" style="width:32px;height:32px;${t.done ? 'background:rgba(255,255,255,.2);color:#fff;' : ''}" aria-label="Clear ${esc(t.name)}" onclick="Hub.tools.cancelTimer('${t.id}')">✕</button>
         </div>`).join('');
     }
+    emit();
     const box = $('toolTimers'); if (!box) return;
     box.innerHTML = `
       <div class="card-title"><h2>Timers</h2><span class="meta">${timers.length ? timers.length + ' running' : 'Several can run at once'}</span></div>
@@ -169,11 +176,14 @@ Hub.tools = (() => {
         </div>`).join('') : '<p class="empty">Tap a time to start a timer.</p>'}`;
     updateTimerText();
   }
+  function startTimer(min, sec, name) {
+    const total = (Number(min) || 0) + (Number(sec) || 0) / 60;
+    if (!(total > 0)) return false;
+    addTimer(total, name); return true;
+  }
   function _customTimer(form) {
-    const min = parseFloat(form.min.value || '0') || 0, sec = parseFloat(form.sec.value || '0') || 0;
-    const total = min + sec / 60;
-    if (total <= 0) { form.min.focus(); return; }
-    addTimer(total, form.name.value); form.reset();
+    if (!startTimer(parseFloat(form.min.value || '0'), parseFloat(form.sec.value || '0'), form.name.value)) { form.min.focus(); return; }
+    form.reset();
   }
 
   // Alarm: full-screen, loud enough to hear from the next room, stops itself after 2 minutes.
@@ -282,6 +292,7 @@ Hub.tools = (() => {
   function renderNotes() {
     const dash = $('dashNotes');
     if (dash) dash.innerHTML = notes.length ? notes.slice(0, 4).map(noteHtml).join('') + (notes.length > 4 ? `<button class="card-link" style="margin:4px 0 0;" onclick="Hub.router.go('tools')">${notes.length - 4} more</button>` : '') : '<p class="empty">No notes yet. Leave one for the family.</p>';
+    emit();
     const box = $('toolNotes'); if (!box) return;
     box.innerHTML = `
       <div class="card-title"><h2>Family notes</h2><span class="meta">${notesMode === 'cloud' ? 'Shared with the household' : 'Saved on this device'}</span></div>
@@ -358,7 +369,7 @@ Hub.tools = (() => {
     if (changed) LS.set('hub.countdowns', countdowns);
   }
   function renderCountdowns() {
-    rollYearly();
+    rollYearly(); emit();
     const box = $('toolCountdowns'); if (!box) return;
     const list = [...countdowns].sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
     box.innerHTML = `
@@ -376,9 +387,14 @@ Hub.tools = (() => {
         <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2);"><input type="checkbox" name="yearly"> Repeats every year</label>
       </form>`;
   }
+  function addCountdown(name, date, yearly) {
+    name = String(name || '').trim().slice(0, 40);
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
+    countdowns.push({ id: uid(), name, date, yearly: !!yearly });
+    LS.set('hub.countdowns', countdowns); renderCountdowns(); return true;
+  }
   function _submitCountdown(form) {
-    countdowns.push({ id: uid(), name: form.name.value.trim(), date: form.date.value, yearly: form.yearly.checked });
-    LS.set('hub.countdowns', countdowns); renderCountdowns();
+    if (addCountdown(form.name.value, form.date.value, form.yearly.checked)) form.reset();
   }
   function removeCountdown(id) { countdowns = countdowns.filter(c => c.id !== id); LS.set('hub.countdowns', countdowns); renderCountdowns(); }
 
@@ -476,6 +492,7 @@ Hub.tools = (() => {
     renderPicker(true);
   }
   function renderPicker(animate) {
+    emit();
     const box = $('toolPicker'); if (!box) return;
     box.innerHTML = `
       <div class="card-title"><h2>Decide</h2><span class="meta">Settle it fairly</span></div>
@@ -501,6 +518,7 @@ Hub.tools = (() => {
   function swLap() { if (!sw.start) return; sw.laps.unshift(swElapsed()); sw.laps = sw.laps.slice(0, 20); LS.set('hub.stopwatch', sw); renderStopwatch(); }
   function swReset() { sw.start = null; sw.acc = 0; sw.laps = []; LS.set('hub.stopwatch', sw); renderStopwatch(); }
   function renderStopwatch() {
+    emit();
     const box = $('toolStopwatch'); if (!box) return;
     box.innerHTML = `
       <div class="card-title"><h2>Stopwatch</h2></div>
@@ -530,6 +548,26 @@ Hub.tools = (() => {
     window.addEventListener('storage', (e) => { if (e.key === 'hub.timers') { timers = LS.get('hub.timers', []); renderTimers(); } if (e.key === 'hub.theme') applyTheme(); });
     if (timers.some(t => t.done)) startAlarm(timers.find(t => t.done));
   }
+  function getState() {
+    if (!snap || snap.v !== version) {
+      rollYearly();
+      snap = {
+        v: version,
+        timers: timers.map(t => ({ ...t })),
+        notes: notes.slice(), notesMode,
+        countdowns: [...countdowns].map(c => ({ ...c, days: daysUntil(c.date) })).sort((a, b) => a.days - b.days),
+        pickResult,
+        stopwatch: { start: sw.start, acc: sw.acc, laps: sw.laps.slice() },
+        people: (window.HOME_HUB_CONFIG?.familyMembers || []).filter(Boolean),
+      };
+    }
+    return snap;
+  }
+  function skyNow() {
+    const loc = Hub.utils?.getLocation?.() || { name: 'Home', lat: 40.03, lon: -82.86 };
+    const now = new Date();
+    return { loc, today: sunTimes(now, +loc.lat, +loc.lon), tomorrow: sunTimes(new Date(now.getTime() + 86400000), +loc.lat, +loc.lon), moon: moonPhase(now) };
+  }
   function renderDashboard() { start(); renderTimers(); loadNotes(false); tickClock(); }
   function render() {
     start(); renderTimers(); loadNotes(false); renderCountdowns(); renderSky(); renderPicker(false); renderStopwatch();
@@ -543,7 +581,8 @@ Hub.tools = (() => {
     render, renderDashboard, setTheme, applyTheme,
     addTimer, cancelTimer, pauseTimer, addMinute, dismissAlarm, snooze, openTimerSheet,
     addNote, removeNote, loadNotes, openNoteComposer,
-    removeCountdown, pick, swToggle, swLap, swReset,
+    removeCountdown, addCountdown, startTimer, pick, swToggle, swLap, swReset,
+    subscribe, getState, skyNow, fmtLeft, fmtTime, fmtSw, relTime, unlockAudio, PRESETS, NOTE_NAMES,
     // form handlers
     _customTimer, _submitNote, _submitCountdown,
     // exposed for tests

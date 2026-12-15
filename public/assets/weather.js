@@ -730,7 +730,7 @@ Hub.weather = {
 
     return `
       <div class="card" id="householdImpactCard">
-        <h3 class="text-lg font-bold mb-3">🏠 Household Impact</h3>
+        <h3 class="text-lg font-bold mb-3">Household impact</h3>
         <div class="space-y-3">
           ${aiBulletsSection}
           ${alertRows ? `<div class="space-y-2">${alertRows}</div>` : ''}

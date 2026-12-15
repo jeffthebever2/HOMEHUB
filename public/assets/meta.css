@@ -87,21 +87,26 @@
 }
 
 /* ── Base ───────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--canvas);
-  color: var(--text);
-  font: 400 15px/1.4 var(--font);
-  -webkit-font-smoothing: antialiased;
-  font-feature-settings: "tnum" 0;
+/* Element defaults sit in a low layer so Astryx components (layered above)
+   keep their own colours and type. See tw_input.css for the order. */
+@layer hub-base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--text);
+    font: 400 15px/1.4 var(--font);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+  h1, h2, h3, h4 { color: var(--text); letter-spacing: -.01em; }
+  a { color: var(--accent-text); }
+  code, pre, .font-mono { font-family: var(--font-mono); }
+  ::selection { background: var(--accent-soft); }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
+  input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
 }
-h1, h2, h3, h4 { color: var(--text); letter-spacing: -.01em; }
-a { color: var(--accent-text); }
-code, pre, .font-mono { font-family: var(--font-mono); }
-::selection { background: var(--accent-soft); }
-:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
 .tnum, .standby-clock, #standbyClock, .hub-clock { font-variant-numeric: tabular-nums; }
 
 .hidden { display: none !important; }
@@ -190,8 +195,6 @@ img { content-visibility: auto; }
 .input:focus { outline: none; border-color: var(--accent-text); background: var(--surface); }
 select.input { appearance: auto; }
 textarea.input { resize: vertical; }
-input[type="range"] { accent-color: var(--accent); }
-input[type="checkbox"] { accent-color: var(--accent); }
 
 /* ── Chips / segmented ──────────────────────────────────── */
 .chip {
