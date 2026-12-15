@@ -9,9 +9,46 @@
 
 import webpush from 'web-push';
 
-const VAPID_PUBLIC  = 'BDTOG1Io2qVKPDuDOV-aat7wlTow6_I004jpwcNpwX4YRrglV1To2AaWlT3YyY9lZcuKZWdHrVa28QWKeQxS-4o';
-const VAPID_PRIVATE = 'P1ZHN_yaZnkJDsGBW_YwUvCxagyjW4tJUKKleXkKl5w';
-webpush.setVapidDetails('mailto:will@homehub.local', VAPID_PUBLIC, VAPID_PRIVATE);
+// VAPID keys come from Vercel env vars. The private key must never live in
+// the repo: anyone holding it can sign pushes to every subscriber.
+// Generate a pair with `npx web-push generate-vapid-keys`, then set
+// VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (and update VAPID_PUBLIC in
+// public/assets/notifications.js to the new public key).
+let vapidReady = false;
+function ensureVapid() {
+  if (vapidReady) return true;
+  const pub  = process.env.VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pub || !priv) return false;
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@homehub.local', pub, priv);
+  vapidReady = true;
+  return true;
+}
+
+// Resolve the caller from their Supabase session and return their household.
+// Returns { user, householdId } or { error, status }.
+async function resolveMember(req, SB_URL, apikey) {
+  const auth  = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) return { status: 401, error: 'Missing token' };
+
+  const userResp = await fetch(`${SB_URL}/auth/v1/user`, {
+    headers: { apikey, Authorization: `Bearer ${token}` },
+  });
+  if (!userResp.ok) return { status: 401, error: 'Invalid session' };
+  const user = await userResp.json();
+  if (!user?.email) return { status: 401, error: 'Invalid session' };
+
+  const memResp = await fetch(
+    `${SB_URL}/rest/v1/household_members?select=household_id&email=eq.${encodeURIComponent(user.email)}&limit=1`,
+    { headers: { apikey, Authorization: `Bearer ${token}` } }
+  );
+  const rows = memResp.ok ? await memResp.json().catch(() => null) : null;
+  const householdId = Array.isArray(rows) ? rows[0]?.household_id : null;
+  if (!householdId) return { status: 403, error: 'No household' };
+
+  return { user, householdId };
+}
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -26,22 +63,10 @@ export default async function handler(req, res) {
 
   // ── Subscribe / Unsubscribe ────────────────────────────────────────────
   if (action === 'subscribe' || action === 'unsubscribe') {
-    const token = (req.headers.authorization || '').replace('Bearer ', '');
-    if (!token) return res.status(401).json({ error: 'Missing token' });
-
-    const apikey = SB_ANON || SB_SVC;
-    const userResp = await fetch(`${SB_URL}/auth/v1/user`, {
-      headers: { apikey, Authorization: `Bearer ${token}` },
-    });
-    if (!userResp.ok) return res.status(401).json({ error: 'Invalid session' });
-    const user = await userResp.json();
-
-    const memResp = await fetch(
-      `${SB_URL}/rest/v1/household_members?select=household_id&email=eq.${encodeURIComponent(user.email)}&limit=1`,
-      { headers: { apikey, Authorization: `Bearer ${token}` } }
-    );
-    const mem = (await memResp.json())?.[0];
-    if (!mem?.household_id) return res.status(403).json({ error: 'No household' });
+    const who = await resolveMember(req, SB_URL, SB_ANON || SB_SVC);
+    if (who.error) return res.status(who.status).json({ error: who.error });
+    const { user } = who;
+    const mem = { household_id: who.householdId };
 
     const { subscription } = req.body;
     const endpoint = subscription?.endpoint;
@@ -80,15 +105,27 @@ export default async function handler(req, res) {
     const { household_id, title, body, severity } = req.body;
     if (!household_id || !title) return res.status(400).json({ error: 'Missing household_id or title' });
 
+    // Only a signed-in member may push, and only to their own household.
+    // Before this check anyone on the internet could send a fake alert to
+    // every device in any household.
+    const who = await resolveMember(req, SB_URL, SB_ANON || SB_SVC);
+    if (who.error) return res.status(who.status).json({ error: who.error });
+    if (String(who.householdId) !== String(household_id)) {
+      return res.status(403).json({ error: 'Not a member of that household' });
+    }
+    if (!ensureVapid()) {
+      return res.status(500).json({ error: 'Missing VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY env vars' });
+    }
+
     const subsResp = await fetch(
-      `${SB_URL}/rest/v1/push_subscriptions?household_id=eq.${household_id}&select=endpoint,p256dh,auth`,
+      `${SB_URL}/rest/v1/push_subscriptions?household_id=eq.${encodeURIComponent(household_id)}&select=endpoint,p256dh,auth`,
       { headers: { apikey: SB_SVC, Authorization: `Bearer ${SB_SVC}` } }
     );
     const subs = await subsResp.json();
     if (!subs?.length) return res.status(200).json({ sent: 0, message: 'No subscribers' });
 
     const payload = JSON.stringify({
-      title, body: body || '',
+      title: String(title).slice(0, 120), body: String(body || '').slice(0, 300),
       icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
       tag: 'weather-alert', data: { severity, url: '/#/weather' },
     });

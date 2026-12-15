@@ -1,17 +1,27 @@
 // /api/cloudinary-album.js — Vercel Serverless Function
 // GET /api/cloudinary-album?cloudName=..&tagName=..
 //
-// Fetches tagged assets using secure Cloudinary API credentials.
+// Fetches tagged assets using Cloudinary Admin API credentials.
+//
+// Required Vercel env vars:
+//   CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+// Optional:
+//   CLOUDINARY_CLOUD_NAME (default 'divxoofka'), CLOUDINARY_TAG (default 'homehub')
+//
+// The query string is ignored on purpose: the cloud and tag are fixed
+// server-side so this endpoint can't be used to list someone else's assets.
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
-  const cloudName = 'divxoofka';
-  const tagName = 'homehub';
-  
-  // Credentials strictly hardcoded
-  const apiKey = '556873985559518';
-  const apiSecret = 'KKEm8cLQFJLteHKko6VuN5H4Hic';
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'divxoofka';
+  const tagName   = process.env.CLOUDINARY_TAG || 'homehub';
+  const apiKey    = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+  if (!apiKey || !apiSecret) {
+    return res.status(500).json({ photos: [], error: 'Missing CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET env vars' });
+  }
 
   try {
     // Cloudinary Admin API to list resources by tag name
@@ -28,7 +38,7 @@ export default async function handler(req, res) {
 
     if (!resp.ok) {
       const errMsg = await resp.text().catch(() => 'unknown');
-      return res.status(resp.status).json({ photos: [], error: `Cloudinary API returned ${resp.status}: ${errMsg}` });
+      return res.status(502).json({ photos: [], error: `Cloudinary API returned ${resp.status}: ${errMsg.slice(0, 200)}` });
     }
 
     const data = await resp.json();

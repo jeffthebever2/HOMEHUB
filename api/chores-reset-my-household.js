@@ -23,6 +23,18 @@
 //   BUG 5 — status=in.(done,skipped) misses stuck chores → use neq.pending
 // ============================================================
 
+// A bad tz from the client used to make Intl.DateTimeFormat throw a
+// RangeError, which surfaced as a 500 "Reset failed".
+export function isValidTimeZone(tz) {
+  if (!tz || typeof tz !== 'string') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   try {
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -42,7 +54,8 @@ export default async function handler(req, res) {
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
     if (!token) return res.status(401).json({ error: 'Missing Bearer token' });
 
-    const tz    = req.body?.tz     ? String(req.body.tz)   : (process.env.HOMEHUB_TZ || 'America/New_York');
+    const defaultTz = process.env.HOMEHUB_TZ || 'America/New_York';
+    const tz    = isValidTimeZone(req.body?.tz) ? String(req.body.tz) : defaultTz;
     const force = !!(req.body?.force);
 
     // ── Helper: REST fetch using USER'S token as auth ──────────────────────
@@ -104,7 +117,7 @@ export default async function handler(req, res) {
     // RLS: household_members SELECT policy = email = auth.jwt()->>'email'
     // The user's JWT has their email → this always returns their own row.
     const memResult = await userFetch('household_members?select=household_id,role&limit=1');
-    const mem       = memResult.data?.[0];
+    let mem         = memResult.data?.[0];
     if (!mem?.household_id) {
       // Fallback: try explicit email filter in case RLS is misconfigured
       const fallback = await userFetch(
@@ -119,7 +132,7 @@ export default async function handler(req, res) {
           hint:   'Check that the user\'s email matches a row in household_members'
         });
       }
-      Object.assign(mem, mem2);
+      mem = mem2; // was Object.assign(mem, mem2), which threw when mem was undefined
     }
     const householdId = mem.household_id;
 
