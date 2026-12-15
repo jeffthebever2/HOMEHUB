@@ -1,6 +1,6 @@
 // ============================================================
 // public/assets/immich.js — Photo fetching + Slideshow
-// Slideshow: RAF loop + performance.now() + two-layer crossfade
+// Slideshow: deadline timer + performance.now() + two-layer crossfade
 // 20s display per image, 900ms fade, visibility-aware pause
 // ============================================================
 window.Hub = window.Hub || {};
@@ -25,6 +25,7 @@ Hub.immich = {
     isTransitioning: false,
     paused:          false,
     rafId:           null,
+    timerId:         null,
     displayMs:       20000,   // 20 seconds per image
     fadeMs:          1200,    // 1.2s crossfade — matches CSS transition duration
     layerA:          null,
@@ -101,23 +102,35 @@ Hub.immich = {
       // Note: per-image logging removed — 3/min × 24hr = 4320 logs/day fills kiosk memory
     },
 
-    /** RAF tick — runs every frame */
+    /** Check the slide deadline without keeping a 60fps loop awake.
+     * CSS transitions and double-rAF still handle the actual crossfade.
+     * Bound the sleep to 1s so visibility changes and new photo lists
+     * are picked up promptly. Keep the first RAF for existing callers.
+     */
     tick(now) {
-      if (!this.paused && !this.isTransitioning) {
+      this.rafId = null;
+      this.timerId = null;
+      if (!this.paused && !this.isTransitioning && this.images.length > 1) {
         const elapsed = now - this.lastSwitchTime;
         if (elapsed >= this.displayMs) {
           this.index = (this.index + 1) % this.images.length;
-          this.crossfade(this.images[this.index]);
+          this.crossfade(this.images[this.index]).catch(() => {
+            this.isTransitioning = false;
+            this.lastSwitchTime = performance.now();
+          });
         }
       }
-      this.rafId = requestAnimationFrame(t => this.tick(t));
+      const remaining = this.displayMs - (performance.now() - this.lastSwitchTime);
+      const delay = this.paused || this.isTransitioning || this.images.length < 2
+        ? 1000 : Math.max(100, Math.min(1000, remaining));
+      this.timerId = setTimeout(() => this.tick(performance.now()), delay);
     },
 
     stop() {
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
+      if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+      if (this.timerId !== null) clearTimeout(this.timerId);
+      this.rafId = null;
+      this.timerId = null;
     }
   },
   // ── End Slideshow Controller ───────────────────────────────
