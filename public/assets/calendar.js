@@ -389,7 +389,7 @@ Hub.calendar = {
 
     widget.innerHTML = '<div class="animate-pulse text-gray-400 text-sm">Loading calendar...</div>';
 
-    const events = await this.getUpcomingEvents(15); // Get more events for better organization
+    let events = await this.getUpcomingEvents(15); // Get more events for better organization
 
     if (events && events.error) { const nx = document.getElementById('dashNext'); if (nx) nx.hidden = true; }
     if (isFeed && events.error) {
@@ -437,49 +437,69 @@ Hub.calendar = {
       return;
     }
 
+    const byStart = (x) => new Date(x.start.dateTime || x.start.date).getTime();
+    const cached = events.isOfflineCache;
+    events = [...events].sort((x, y) => byStart(x) - byStart(y));
+    events.isOfflineCache = cached;
     widget.innerHTML = this._agendaHtml(events, isFeed);
     this._renderNextUp(events);
   },
 
-  /** Day-grouped agenda for the home screen: Today, Tomorrow, then dated days. */
+  /**
+   * Compact agenda for the home screen: today and tomorrow only, about 5 slim
+   * rows, finished events dropped. "Show N more" opens the rest in place.
+   */
   _agendaHtml(events, isFeed) {
     const esc = Hub.utils.esc;
     const now = new Date();
-    const dayKey = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-    const groups = new Map();
-    for (const ev of events) {
-      const startDate = new Date(ev.start.dateTime || ev.start.date);
-      const k = dayKey(startDate);
-      if (!groups.has(k)) groups.set(k, { date: startDate, items: [] });
-      groups.get(k).items.push(ev);
-    }
-    const timeParts = (d) => {
-      const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      const m = t.match(/^(.*)\s(AM|PM)$/);
-      return m ? `${esc(m[1])}<small>${m[2]}</small>` : esc(t);
+    const LIMIT = 5;
+    const fmt = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/, (m, p) => '<small>' + p + '</small>');
+    const live = events.filter(ev => {
+      const e = ev.end && (ev.end.dateTime || ev.end.date);
+      return ev.start.date && !ev.start.dateTime ? true : !e || new Date(e) > now;
+    });
+    const near = live.filter(ev => { const d = new Date(ev.start.dateTime || ev.start.date); return this._isToday(d) || this._isTomorrow(d); });
+    const later = live.filter(ev => !near.includes(ev));
+    const expanded = !!this._agendaOpen;
+
+    const row = (ev) => {
+      const s = new Date(ev.start.dateTime || ev.start.date);
+      const allDay = !ev.start.dateTime;
+      const e = ev.end?.dateTime ? new Date(ev.end.dateTime) : null;
+      const isNow = !allDay && s <= now && (!e || e > now);
+      return `<li class="cal-row${isNow ? ' is-now' : ''}${allDay ? ' is-allday' : ''}">
+        <span class="cal-dot" aria-hidden="true"></span>
+        <span class="cal-time">${allDay ? 'All day' : isNow ? 'Now' : fmt(s)}</span>
+        <span class="cal-title">${esc(ev.summary || 'Untitled')}</span>
+      </li>`;
     };
-    let shown = 0;
-    const days = [];
-    for (const g of groups.values()) {
-      if (shown >= 8) break;
-      const label = this._isToday(g.date) ? 'Today' : this._isTomorrow(g.date) ? 'Tomorrow'
-        : g.date.toLocaleDateString('en-US', { weekday: 'long' });
-      const sub = g.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const rows = g.items.slice(0, 8 - shown).map(ev => {
-        shown++;
-        const s = new Date(ev.start.dateTime || ev.start.date);
-        const e = ev.end && (ev.end.dateTime || ev.end.date) ? new Date(ev.end.dateTime || ev.end.date) : null;
-        const allDay = !ev.start.dateTime;
-        const past = !allDay && e && e < now;
-        const live = !allDay && s <= now && (!e || e > now);
-        const until = !allDay && e ? 'until ' + e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
-        return `<li class="agenda-ev${past ? ' is-past' : ''}${live ? ' is-now' : ''}${allDay ? ' is-allday' : ''}">
-          <span class="agenda-time">${allDay ? 'All day' : timeParts(s)}</span>
-          <span class="agenda-text"><span class="agenda-title">${esc(ev.summary || 'Untitled')}</span>${live ? '<span class="agenda-sub">Happening now</span>' : until ? `<span class="agenda-sub">${esc(until)}</span>` : ''}</span>
-        </li>`;
-      }).join('');
-      days.push(`<section class="agenda-day"><h3><span>${esc(label)}</span><span class="agenda-date">${esc(sub)}</span></h3><ul>${rows}</ul></section>`);
-    }
+    const group = (list) => {
+      const out = []; let key = null;
+      for (const ev of list) {
+        const d = new Date(ev.start.dateTime || ev.start.date);
+        const k = d.toDateString();
+        if (k !== key) {
+          key = k;
+          const label = this._isToday(d) ? 'Today' : this._isTomorrow(d) ? 'Tomorrow'
+            : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+          out.push(`<li class="cal-day">${esc(label)}</li>`);
+        }
+        out.push(row(ev));
+      }
+      return out.join('');
+    };
+
+    let shown, hiddenCount;
+    if (expanded) { shown = live; hiddenCount = 0; }
+    else if (near.length) { shown = near.slice(0, LIMIT); hiddenCount = live.length - shown.length; }
+    else { shown = later.slice(0, 3); hiddenCount = live.length - shown.length; }
+
+    const body = shown.length
+      ? `<ul class="cal-list">${!near.length && !expanded ? '<li class="cal-day cal-quiet">Nothing today or tomorrow</li>' : ''}${group(shown)}</ul>`
+      : '<p class="empty">Nothing on the calendar.</p>';
+    const more = hiddenCount > 0
+      ? `<button class="cal-more" onclick="Hub.calendar._toggleAgenda()">Show ${hiddenCount} more</button>`
+      : expanded && live.length > LIMIT ? '<button class="cal-more" onclick="Hub.calendar._toggleAgenda()">Show less</button>' : '';
     const offline = events.isOfflineCache ? '<span class="agenda-flag">Saved copy</span>' : '';
     return `<div class="agenda">
       <div class="card-title"><h2>Calendar${offline}</h2>
@@ -488,8 +508,14 @@ Hub.calendar = {
           <button onclick="Hub.calendar.refreshCalendar()" class="card-link" aria-label="Refresh calendar">Refresh</button>
         </div>
       </div>
-      ${days.join('')}
+      ${body}${more}
     </div>`;
+  },
+
+  _toggleAgenda() {
+    this._agendaOpen = !this._agendaOpen;
+    const w = Hub.utils.$('calendarWidget');
+    if (w && this._nextEvents) w.innerHTML = this._agendaHtml(this._nextEvents, window.HOME_HUB_CONFIG?.backend === 'd1');
   },
 
   /** "Next up" on the home screen rail: the next event that hasn't started, with how long until it does. */
@@ -517,7 +543,7 @@ Hub.calendar = {
       when = 'Now, until ' + e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     } else {
       const mins = Math.round((s - now) / 60000);
-      const rel = mins < 1 ? 'starting now' : mins < 90 ? `in ${mins} min` : mins < 60 * 12 ? `in ${Math.round(mins / 60)} hr` : '';
+      const rel = mins < 1 ? 'starting now' : mins < 60 ? `in ${mins} min` : mins < 60 * 12 ? `in ${Math.round(mins / 60)} hr` : '';
       when = day + at + (rel ? ' · ' + rel : '');
     }
     el.hidden = false;

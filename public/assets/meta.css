@@ -653,3 +653,19 @@ body.standby-mode { padding-bottom: 0 !important; }
 #dashboardChores .progress-fill:not(.bg-green-500) { background: var(--accent-text); }
 .lb-lead { background: var(--accent-text); }
 .lb-rest { background: var(--text-3); }
+/* Compact calendar: one slim line per event */
+.cal-list { list-style: none; margin: 0; padding: 0; }
+.cal-day { padding: 10px 0 4px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.cal-day:first-child { padding-top: 0; }
+.cal-quiet { font-weight: 500; }
+.cal-row { display: grid; grid-template-columns: 8px 64px 1fr; align-items: center; gap: 10px; min-height: 34px; }
+.cal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-text); }
+.cal-row.is-allday .cal-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--text-3); }
+.cal-row.is-now .cal-dot { background: var(--positive-text); }
+.cal-time { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-2); }
+.cal-time small { margin-left: 2px; font-size: 10px; color: var(--text-3); }
+.cal-row.is-now .cal-time { color: var(--positive-text); }
+.cal-title { min-width: 0; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-more { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--accent-text); font: 600 14px var(--font); cursor: pointer; }
+.cal-more:hover { text-decoration: underline; }
+.dash-agenda { padding-bottom: 12px; }
