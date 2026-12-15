@@ -509,7 +509,7 @@ Hub.music = {
     if (!s || !s.title) {
       return `
         <div class="flex items-center gap-4">
-          <div style="width:48px;height:48px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>
+          <div style="width:48px;height:48px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
           <div class="flex-1">
             <p class="font-semibold text-gray-400">Waiting for playback…</p>
             <p class="text-xs text-gray-500">Play something in YouTube Music</p>
@@ -525,9 +525,9 @@ Hub.music = {
       <div class="flex items-center gap-4 mb-3">
         ${s.thumbnail ? `
           <img src="${Hub.utils.esc(s.thumbnail)}" alt=""
-            style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+            style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
             onerror="this.style.display='none'">` : `
-          <div style="width:56px;height:56px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>`}
+          <div style="width:56px;height:56px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>`}
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate text-white">${Hub.utils.esc(s.title)}</p>
           <p class="text-xs text-gray-400 truncate">${Hub.utils.esc(s.artist)}${s.album ? ' · ' + Hub.utils.esc(s.album) : ''}</p>
@@ -537,7 +537,7 @@ Hub.music = {
       <div class="flex items-center gap-2 mb-3">
         <span class="text-xs text-gray-500 tabular-nums">${cur}</span>
         <div class="flex-1 h-1 rounded bg-gray-700 overflow-hidden">
-          <div style="width:${progress.toFixed(1)}%;height:100%;background:#8b5cf6;border-radius:9999px;transition:width .8s linear;"></div>
+          <div style="width:${progress.toFixed(1)}%;height:100%;background:var(--special);border-radius:9999px;transition:width .8s linear;"></div>
         </div>
         <span class="text-xs text-gray-500 tabular-nums">${dur}</span>
       </div>
@@ -653,7 +653,7 @@ Hub.music = {
            ${dataAttrs} style="cursor:pointer;"
            onclick="Hub.music._actionFromDataset(this, 'play')">
         <img src="${v(track.thumbnail)}" alt="" loading="lazy"
-          style="width:44px;height:44px;border-radius:.375rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+          style="width:44px;height:44px;border-radius:.375rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
           onerror="this.style.display='none'">
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium truncate ${isActive ? 'text-purple-300' : ''}">${v(track.title)}</p>
@@ -699,7 +699,7 @@ Hub.music = {
     if (!p || p.currentSource !== 'music') {
       return `
         <div class="flex items-center gap-4">
-          <div style="width:48px;height:48px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>
+          <div style="width:48px;height:48px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
           <div class="flex-1">
             <p class="font-semibold text-gray-400">No music playing</p>
             <p class="text-xs text-gray-500">Search for a song or pick a favorite</p>
@@ -715,7 +715,7 @@ Hub.music = {
     return `
       <div class="flex items-center gap-4 mb-2">
         <img src="${Hub.utils.esc(p.musicThumbnail || '')}" alt=""
-          style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+          style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
           onerror="this.src='/icons/icon-192.png'">
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate text-white">${Hub.utils.esc(p.title)}</p>
@@ -727,7 +727,7 @@ Hub.music = {
       <div class="flex items-center gap-2 mb-3">
         <span id="musicTimeCurrent" class="text-xs text-gray-500 tabular-nums">0:00</span>
         <div class="flex-1 h-1 rounded bg-gray-700 overflow-hidden">
-          <div id="musicProgressFill" style="width:0%;height:100%;background:#8b5cf6;border-radius:9999px;transition:width .8s linear;"></div>
+          <div id="musicProgressFill" style="width:0%;height:100%;background:var(--special);border-radius:9999px;transition:width .8s linear;"></div>
         </div>
         <span id="musicTimeDuration" class="text-xs text-gray-500 tabular-nums">${p.musicDuration ? this._fmtDuration(p.musicDuration) : '—'}</span>
       </div>

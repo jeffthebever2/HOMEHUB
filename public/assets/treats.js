@@ -72,7 +72,7 @@ Hub.treats = {
     const remaining    = goalKcal - totalCal;
 
     // Colour ramp: green → amber → red
-    const ringColor = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : pct >= 60 ? '#fb923c' : '#22c55e';
+    const ringColor = pct >= 100 ? '#e41e3f' : pct >= 80 ? '#f7b928' : pct >= 60 ? '#f5793b' : '#31a24c';
     const r = 52, circ = +(2 * Math.PI * r).toFixed(3);
 
     // ── Calorie ring ────────────────────────────────────────
@@ -80,7 +80,7 @@ Hub.treats = {
       <div class="flex items-center gap-6">
         <div class="relative flex-shrink-0" style="width:128px;height:128px;">
           <svg width="128" height="128" style="transform:rotate(-90deg);">
-            <circle cx="64" cy="64" r="${r}" fill="none" stroke="#1e2d3d" stroke-width="12"/>
+            <circle cx="64" cy="64" r="${r}" fill="none" stroke="#3a3b3c" stroke-width="12"/>
             <circle id="calorieRingArc" cx="64" cy="64" r="${r}" fill="none"
               stroke="${ringColor}" stroke-width="12" stroke-linecap="round"
               stroke-dasharray="${circ}" stroke-dashoffset="${circ}"
@@ -153,7 +153,7 @@ Hub.treats = {
           <div class="flex items-center gap-4">
             <div class="relative flex-shrink-0" style="width:80px;height:80px;">
               <svg width="80" height="80" style="transform:rotate(-90deg);">
-                <circle cx="40" cy="40" r="32" fill="none" stroke="#1e2d3d" stroke-width="8"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#3a3b3c" stroke-width="8"/>
                 <circle cx="40" cy="40" r="32" fill="none" stroke="${ringColor}" stroke-width="8"
                   stroke-linecap="round"
                   stroke-dasharray="${+(2*Math.PI*32).toFixed(3)}"
@@ -208,7 +208,7 @@ Hub.treats = {
       <h3 class="font-bold mb-3 text-lg">Today's Summary</h3>
       <div class="flex items-center gap-3">
         <span class="text-xs text-gray-400 w-16 text-right">Today</span>
-        <div class="flex-1 rounded-full overflow-hidden" style="height:.5rem;background:#1e2d3d;">
+        <div class="flex-1 rounded-full overflow-hidden" style="height:.5rem;background:var(--surface-2);">
           <div class="${barColor} rounded-full" style="width:${pct}%;height:100%;transition:width .6s ease;"></div>
         </div>
         <span class="text-xs text-gray-400 w-20">${total} / ${goalKcal} cal</span>

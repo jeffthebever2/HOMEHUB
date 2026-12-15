@@ -88,7 +88,7 @@ Hub.radio = {
         <div class="flex items-center gap-4">
           <div style="display:flex;align-items:flex-end;gap:3px;height:32px;">
             ${[1,2,3,4,5].map(i =>
-              `<div class="radio-viz-bar" style="width:5px;background:#3b82f6;border-radius:2px;height:6px;
+              `<div class="radio-viz-bar" style="width:5px;background:var(--accent);border-radius:2px;height:6px;
                animation:vizBar .${4+i}s ${i*.1}s ease-in-out infinite alternate;opacity:0.3;"></div>`
             ).join('')}
           </div>
@@ -99,7 +99,7 @@ Hub.radio = {
           <div class="flex items-center gap-2">
             <span class="text-gray-500 text-sm">🔊</span>
             <input id="radioVolume" type="range" min="0" max="100" step="1" value="${Math.round(volVal * 100)}"
-              style="width:80px;accent-color:#3b82f6;"
+              style="width:80px;accent-color:var(--accent);"
               oninput="Hub.player.setVolume(this.value / 100)">
             <button id="radioStopBtn" onclick="Hub.player.stop(); Hub.radio._renderPage();"
               class="btn btn-secondary text-sm px-4" style="display:${currentUrl ? '' : 'none'};">⏹ Stop</button>

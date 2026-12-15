@@ -169,7 +169,7 @@ Hub.grocery = {
     if (this._items.length > 0) {
       html += '<div class="mt-6 pt-4 border-t border-gray-800 flex gap-2">' +
         '<button onclick="Hub.grocery.clearCompleted()" class="btn btn-secondary text-sm flex-1">Clear Done</button>' +
-        '<button onclick="Hub.grocery.confirmClearAll()" class="btn btn-secondary text-sm flex-1" style="color:#ef4444;border-color:rgba(239,68,68,.4);">Clear All</button>' +
+        '<button onclick="Hub.grocery.confirmClearAll()" class="btn btn-secondary text-sm flex-1" style="color:var(--negative);border-color:rgba(239,68,68,.4);">Clear All</button>' +
       '</div>';
     }
 
@@ -222,7 +222,7 @@ Hub.grocery = {
     var done    = item.done;
     var textCls = done ? 'line-through text-gray-500' : 'text-white';
     var check   = done
-      ? '<span style="color:#22c55e;font-size:1.2rem;">✓</span>'
+      ? '<span style="color:var(--positive);font-size:1.2rem;">✓</span>'
       : '<div style="width:22px;height:22px;border:2px solid #4b5563;border-radius:4px;flex-shrink:0;"></div>';
     var requester = item.requested_by || item.added_by_name || '';
     var who = requester
@@ -373,14 +373,14 @@ Hub.grocery = {
       var h   = 'clamp(52px,6.5vh,72px)';  // taller keys on bigger screens
       var fs  = k === 'Enter' || k === 'Done' ? 'clamp(.78rem,1.2vw,1rem)'
               : 'clamp(.88rem,1.4vw,1.1rem)';
-      var bg  = k === 'Enter' ? '#1d4ed8'
+      var bg  = k === 'Enter' ? '#2374e1'
               : k === 'Bksp'  ? '#7f1d1d'
-              : k === 'Shift' ? (shifted ? '#6d28d9' : '#334155')
+              : k === 'Shift' ? (shifted ? '#7a52d6' : '#334155')
               : k === 'Done'  ? '#065f46'
               : k === 'Clear' ? '#374151'
               : '#1e2d40';
       var bdr = k === 'Enter' ? 'rgba(59,130,246,.4)' : 'rgba(255,255,255,.07)';
-      return 'min-width:' + w + ';height:' + h + ';background:' + bg + ';color:#f1f5f9;' +
+      return 'min-width:' + w + ';height:' + h + ';background:' + bg + ';color:var(--text);' +
              'border:1px solid ' + bdr + ';border-radius:8px;font-size:' + fs + ';font-weight:600;cursor:pointer;' +
              'flex-shrink:0;transition:filter .07s,transform .06s;touch-action:manipulation;';
     };
@@ -395,7 +395,7 @@ Hub.grocery = {
 
     var chipRow = '<div style="display:flex;gap:5px;overflow-x:auto;padding:0 2px 7px;scrollbar-width:none;">' +
       this._CHIPS.map(function(c) {
-        return '<button style="height:34px;padding:0 12px;background:#1e2d40;color:#94a3b8;border:1px solid rgba(255,255,255,.08);' +
+        return '<button style="height:34px;padding:0 12px;background:var(--surface-2);color:var(--text-2);border:1px solid rgba(255,255,255,.08);' +
           'border-radius:999px;font-size:.78rem;white-space:nowrap;flex-shrink:0;cursor:pointer;"' +
           ' onmousedown="event.preventDefault();Hub.grocery._kbChip(\'' + Hub.utils.esc(c) + '\')"' +
           ' ontouchstart="event.preventDefault();Hub.grocery._kbChip(\'' + Hub.utils.esc(c) + '\')">' +
@@ -404,11 +404,11 @@ Hub.grocery = {
     '</div>';
 
     var previewRow = '<div style="display:flex;align-items:center;gap:6px;padding:0 4px 8px;width:100%;max-width:1300px;">' +
-      '<div id="kbPreview" style="flex:1;min-height:40px;background:#0f172a;border:1px solid rgba(255,255,255,.12);' +
-      'border-radius:8px;padding:8px 12px;font-size:1rem;color:#f1f5f9;word-break:break-word;"></div>' +
+      '<div id="kbPreview" style="flex:1;min-height:40px;background:var(--canvas);border:1px solid rgba(255,255,255,.12);' +
+      'border-radius:8px;padding:8px 12px;font-size:1rem;color:var(--text);word-break:break-word;"></div>' +
       '<button onmousedown="event.preventDefault();Hub.grocery._destroyKeyboard()"' +
       ' ontouchstart="event.preventDefault();Hub.grocery._destroyKeyboard()"' +
-      ' style="background:#1e293b;color:#9ca3af;border:1px solid rgba(255,255,255,.1);' +
+      ' style="background:var(--surface-2);color:var(--text-2);border:1px solid rgba(255,255,255,.1);' +
       'border-radius:.5rem;padding:.4rem .85rem;font-size:.82rem;cursor:pointer;">Done</button>' +
     '</div>';
 
@@ -510,7 +510,7 @@ Hub.grocery = {
     picker.id = 'groceryEmojiPicker';
     picker.setAttribute('style', [
       'position:fixed;bottom:260px;left:0;right:0;z-index:10001;',
-      'background:#0f172a;border-top:1px solid rgba(255,255,255,.1);',
+      'background:var(--canvas);border-top:1px solid rgba(255,255,255,.1);',
       'padding:10px 8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;',
     ].join(''));
     picker.innerHTML = this._EMOJIS.map(function(e) {

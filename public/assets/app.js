@@ -400,6 +400,7 @@ Hub.app = {
       case 'control':   Hub.siteControl?.load?.(); break;
       case 'admin':     Hub.control?.load?.(); break;
       case 'grocery':   Hub.grocery?.onEnter?.(); break;
+      case 'tools':     Hub.tools?.render?.(); break;
     }
   },
 
@@ -418,6 +419,7 @@ Hub.app = {
     this._loadDashboardWeather();
     Hub.calendar?.renderDashboard?.().catch(() => {});
     Hub.treats?.renderDashboardWidget?.().catch(() => {});
+    Hub.tools?.renderDashboard?.();
     Hub.photos?.renderDashboardWidget?.().catch(() => {});
     Hub.player?.updateUI?.();
     this._loadChoreLeaderboard().catch(() => {});
@@ -517,7 +519,7 @@ Hub.app = {
     if (adminBtnEl) {
       if (Hub.state.userRole === 'admin') {
         adminBtnEl.innerHTML = `<button onclick="Hub.router.go('admin')"
-          class="btn btn-primary px-6 py-3 text-base font-bold" style="background:#dc2626;">
+          class="btn btn-primary px-6 py-3 text-base font-bold" style="background:var(--negative);">
           Open Admin →
         </button>`;
       } else {
@@ -560,7 +562,7 @@ Hub.app = {
 
     const saved = Hub.state?.settings?.selected_calendars || ['primary'];
     container.innerHTML = calendars.map(cal => {
-      const colorStyle = cal.backgroundColor ? `background:${cal.backgroundColor}` : 'background:#3b82f6';
+      const colorStyle = cal.backgroundColor ? `background:${cal.backgroundColor}` : 'background:var(--accent)';
       return `<label class="flex items-center gap-3 p-2 rounded hover:bg-gray-700 cursor-pointer">
         <input type="checkbox" class="calendar-checkbox w-4 h-4" data-calendar-id="${Hub.utils.esc(cal.id)}" ${saved.includes(cal.id)?'checked':''}>
         <div class="w-3 h-3 rounded-full flex-shrink-0" style="${colorStyle}"></div>
@@ -803,7 +805,7 @@ Hub.app = {
                 <span class="text-sm font-semibold">${Hub.utils.esc(entry.name)}</span>
                 <span class="text-xs text-gray-400">${entry.count} done</span>
               </div>
-              <div class="rounded-full overflow-hidden" style="height:5px;background:#1e2d3d;">
+              <div class="rounded-full overflow-hidden" style="height:5px;background:var(--surface-2);">
                 <div class="${bar} rounded-full" style="width:${pct}%;height:100%;transition:width .6s ease;"></div>
               </div>
             </div>

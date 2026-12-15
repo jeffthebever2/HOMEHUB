@@ -495,7 +495,7 @@ Hub.weather = {
       const prob = s.precip_prob ?? 0;
       const h    = Math.max(4, Math.round((prob / 100) * 40));
       const time = new Date(s.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const col  = prob >= 70 ? '#3b82f6' : prob >= 40 ? '#60a5fa' : '#93c5fd';
+      const col  = prob >= 70 ? '#2374e1' : prob >= 40 ? '#4599ff' : '#8ab8ff';
       return `<div class="flex flex-col items-center gap-1" style="min-width:36px;">
         <span class="text-xs text-gray-400">${prob}%</span>
         <div style="width:24px;height:${h}px;background:${col};border-radius:3px;transition:height .3s;"></div>
@@ -964,7 +964,7 @@ Hub.weather = {
       <div class="flex items-center gap-3 mt-3">
         <button id="radarPlayPause" class="btn btn-primary px-5 py-2">▶ Play</button>
         <input id="radarScrubber" type="range" min="0" max="${this._radarFrames.length - 1}"
-          value="${this._radarIndex}" class="flex-1" style="accent-color:#3b82f6;">
+          value="${this._radarIndex}" class="flex-1" style="accent-color:var(--accent);">
         <span id="radarFrameInfo" class="text-gray-400 text-sm w-20 text-right"></span>
       </div>
       <p class="text-xs text-gray-600 mt-2 text-right">Source: <a href="https://rainviewer.com" target="_blank" class="text-blue-500">RainViewer</a></p>
@@ -993,7 +993,7 @@ Hub.weather = {
     ).addTo(map);
 
     window.L.circleMarker([loc.lat, loc.lon], {
-      radius: 8, color: '#1d4ed8', fillColor: '#60a5fa',
+      radius: 8, color: '#2374e1', fillColor: '#4599ff',
       fillOpacity: 0.9, weight: 2,
     }).addTo(map).bindPopup('📍 ' + (loc.name || 'Home'));
 

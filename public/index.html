@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🏠 Home Hub</title>
+  <title>HomeHub</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="shortcut icon" href="/favicon.svg">
-  <meta name="theme-color" content="#1e293b">
+  <meta name="theme-color" content="#18191a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,407 +27,26 @@
 
   <!-- Firebase config is defined in config.js — no duplicate needed here -->
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    // Theme before first paint: "dark" | "light" | "auto" (auto follows the OS / time of day)
+    (function () {
+      var pref = 'dark';
+      try { pref = localStorage.getItem('hub.theme') || 'dark'; } catch (e) {}
+      var t = pref;
+      if (pref === 'auto') {
+        var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+        var h = new Date().getHours();
+        t = mq && mq.media !== 'not all' ? (mq.matches ? 'light' : 'dark') : (h >= 7 && h < 19 ? 'light' : 'dark');
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 
   <!-- App config (must come before app scripts) -->
   <script src="config.js"></script>
 
-  <style>
-        :root {
-      --bg-base: #0B0F19; --bg-surface-1: #151B2B; --bg-card: #1A2235;
-      --accent-primary: #3B82F6; --accent-glow: rgba(59, 130, 246, 0.2);
-    }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-    @keyframes kenBurns { 0% { transform: scale(1); } 50% { transform: scale(1.1) translate(-5%, -5%); } 100% { transform: scale(1); } }
-    body { background: var(--bg-base); color: #f9fafb; font-family: 'Inter', system-ui, sans-serif; margin: 0; }
-    .card { background: linear-gradient(145deg, var(--bg-surface-1), var(--bg-card)); border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,.3); }
-    .btn { padding: .5rem 1rem; border-radius: .5rem; font-weight: 500; cursor: pointer; transition: all .2s; border: none; display: inline-flex; align-items: center; gap: .4rem; }
-    .btn-primary { background: #3b82f6; color: #fff; } .btn-primary:hover { background: #2563eb; }
-    .btn-secondary { background: #374151; color: #fff; } .btn-secondary:hover { background: #4b5563; }
-    .btn-danger { background: #ef4444; color: #fff; } .btn-danger:hover { background: #dc2626; }
-    .btn-success { background: #10b981; color: #fff; } .btn-success:hover { background: #059669; }
-    /* ── Typography scale ── */
-    :root {
-      --font-display: 2.5rem/1.1 'Inter', system-ui, sans-serif;
-      --font-title:   1.5rem/1.2 'Inter', system-ui, sans-serif;
-      --font-body:    1rem/1.5   'Inter', system-ui, sans-serif;
-      --font-caption: 0.875rem/1.4 'Inter', system-ui, sans-serif;
-      --font-micro:   0.75rem/1.3  'Inter', system-ui, sans-serif;
-    }
-
-    .input { background: #374151; border: 1px solid #4b5563; border-radius: .5rem; padding: .5rem 1rem; color: #fff; width: 100%; box-sizing: border-box; }
-    .input:focus { outline: none; border-color: #3b82f6; }
-    .hidden { display: none !important; }
-    .page { display: none; } .page.active { display: block; }
-    .standby-clock { font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-    .photo-item { aspect-ratio: 16/9; background: #1f2937; border-radius: .5rem; overflow: hidden; }
-    .photo-item img { width: 100%; height: 100%; object-fit: cover; transition: opacity 1s; }
-    /* ── Alert banner — scrolling ticker ── */
-    .alert-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 50; font-weight: 700; display: flex; align-items: center; overflow: hidden; height: 2.4rem; }
-    .alert-banner.warning, .alert-banner.extreme, .alert-banner.severe { background: #ef4444; color: #fff; }
-    .alert-banner.watch,   .alert-banner.moderate { background: #f59e0b; color: #000; }
-    .alert-banner.advisory,.alert-banner.minor    { background: #eab308; color: #000; }
-    /* Ticker track — clips content and scrolls */
-    .alert-banner__track { flex: 1; overflow: hidden; white-space: nowrap; }
-    @keyframes alertTicker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    .alert-banner__text { display: inline-block; animation: alertTicker 18s linear infinite; padding-right: 2rem; font-size: .88rem; letter-spacing: .02em; }
-    /* Close button */
-    .alert-banner__close { flex-shrink: 0; background: rgba(0,0,0,.25); border: none; color: inherit; padding: 0 .75rem; height: 100%; cursor: pointer; font-size: 1rem; font-weight: 900; line-height: 2.4rem; }
-    .alert-banner__close:hover { background: rgba(0,0,0,.4); }
-    .status-dot { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; }
-    .status-dot.green { background: #10b981; } .status-dot.red { background: #ef4444; } .status-dot.yellow { background: #f59e0b; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 1rem; }
-    .progress-bar { height: 1rem; background: #374151; border-radius: 9999px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 9999px; transition: width .4s; }
-    select.input { appearance: auto; }
-
-    /* ── Slideshow two-layer crossfade ──
-       Each layer is a container with:
-         .slideshow-bg — blurred, cropped copy fills the whole screen
-         .slideshow-fg — sharp, uncropped photo (no matter the aspect ratio)
-       The blur backdrop makes vertical / panoramic photos look intentional
-       instead of letterboxed against a black void. */
-    .slideshow-layer {
-      position: absolute; inset: 0;
-      opacity: 0;
-      will-change: opacity;
-      /* Longer fade + easeInOutCubic = smoother perceived motion than ease-in-out */
-      transition: opacity 1200ms cubic-bezier(0.4, 0.0, 0.2, 1);
-    }
-    .slideshow-bg,
-    .slideshow-fg {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-    }
-    .slideshow-bg {
-      object-fit: cover;
-      /* scale(1.1) hides the soft feathered edge the blur creates */
-      filter: blur(40px) saturate(1.15) brightness(0.65);
-      transform: scale(1.1);
-      z-index: 0;
-    }
-    .slideshow-fg {
-      object-fit: contain;   /* show the WHOLE photo, never crop */
-      z-index: 1;
-    }
-
-    /* ── Card hover lift (disabled in touchscreen mode) ── */
-    body:not(.touchscreen-mode) .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 24px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.05);
-    }
-    .card { transition: transform .2s ease, box-shadow .2s ease; }
-
-    /* ── Staggered card entrance ── */
-    @keyframes cardIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-    .card-enter { animation: cardIn .4s ease both; }
-    .card-enter:nth-child(1) { animation-delay: 0ms; }
-    .card-enter:nth-child(2) { animation-delay: 50ms; }
-    .card-enter:nth-child(3) { animation-delay: 100ms; }
-    .card-enter:nth-child(4) { animation-delay: 150ms; }
-    .card-enter:nth-child(5) { animation-delay: 200ms; }
-
-    /* ── Chore confetti particle ── */
-    @keyframes confetti-fall { 0% { opacity:1; transform:translateY(0) rotate(0deg); } 100% { opacity:0; transform:translateY(60px) rotate(360deg); } }
-    .confetti-dot { position:fixed; width:8px; height:8px; border-radius:50%; pointer-events:none; z-index:9999; animation: confetti-fall .8s ease-out forwards; }
-
-    /* ── Skeleton shimmer ── */
-    @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
-    .skeleton {
-      background: linear-gradient(90deg, #1E2738 25%, #253048 50%, #1E2738 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: .5rem;
-    }
-    .skeleton-text { height: 1em; margin-bottom: .5rem; }
-    .skeleton-block { height: 80px; }
-
-    /* ── Weather icon pulse ── */
-    @keyframes icon-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
-    .weather-icon-animated { display:inline-block; animation: icon-pulse 3s ease-in-out infinite; }
-
-    /* ── Lock screen glass ── */
-    .glass-panel {
-      background: rgba(15, 20, 40, 0.72);
-      backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid rgba(255,255,255,.08);
-    }
-
-    /* ── Touchscreen mode ── */
-    .touchscreen-mode .btn { padding: .75rem 1.25rem; font-size: 1.1rem; }
-    .touchscreen-mode .card { padding: 1.75rem; }
-    .touchscreen-mode .card:hover { transform: none; box-shadow: none; }
-    body.reduce-motion * { animation: none !important; transition-duration: .01ms !important; }
-
-    /* ── Bento grid dashboard ── */
-    .bento-grid {
-      display: grid;
-      gap: 1.25rem;
-      grid-template-columns: 1fr;
-    }
-    @media (min-width: 640px) {
-      .bento-grid { grid-template-columns: repeat(2, 1fr); }
-      .bento-span-2 { grid-column: span 2; }
-    }
-    @media (min-width: 1024px) {
-      .bento-grid { grid-template-columns: repeat(3, 1fr); }
-      .bento-span-2 { grid-column: span 2; }
-      .bento-span-3 { grid-column: span 3; }
-      .bento-tall   { grid-row: span 2; }
-    }
-
-    /* ── Tomorrow weather in standby ── */
-    .standby-alert-strip {
-      background: rgba(239,68,68,.85);
-      border-radius: .5rem;
-      padding: .4rem .75rem;
-      font-size: .78rem;
-      font-weight: 600;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-    @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-    .marquee-text { display:inline-block; animation: marquee 12s linear infinite; }
-
-    /* Responsive utilities */
-    @media (max-width: 640px) {
-      .card { padding: 1rem; margin-bottom: 1rem; }
-      .standby-clock { font-size: 4rem !important; }
-    }
-
-    /* ── Smooth scrolling ── */
-    html { scroll-behavior: smooth; }
-
-    /* ── Accordion for settings ── */
-    .accordion-body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
-    .accordion-body.open { max-height: 2000px; }
-    .accordion-toggle { cursor: pointer; user-select: none; }
-    .accordion-toggle::after { content: ' ▼'; font-size:.7em; transition:transform .2s; display:inline-block; }
-    .accordion-toggle.open::after { transform: rotate(180deg); }
-
-    /* ── Performance: GPU-hint scroll containers ── */
-    .page { contain: layout style; }
-    .card { contain: layout; }
-    img   { content-visibility: auto; }
-
-    /* ── Touchscreen mode — larger hit areas ── */
-    .touchscreen-mode .btn { min-height: 52px; min-width: 52px; font-size: 1.05rem; }
-    .touchscreen-mode .card { margin-bottom: 1.25rem; }
-    body:not(.touchscreen-mode) .card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
-
-    /* ── Three-finger-tap hint ── */
-    #adminQuickFab {
-      position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9000;
-      width: 52px; height: 52px; border-radius: 50%;
-      background: rgba(239,68,68,.85); border: 1px solid rgba(255,255,255,.2);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.5);
-      transition: transform .2s, opacity .2s;
-    }
-    #adminQuickFab:active { transform: scale(0.9); }
-
-    /* ── Grocery list ── */
-    #groceryList .card { transition: opacity .2s; }
-
-    /* ── On-screen keyboard key active ── */
-    #oskOverlay button:active { filter: brightness(1.4); transform: scale(0.95); }
-
-    /* ── Admin panel grid tiles ── */
-    #adminPanelContent .card { transition: background .15s, transform .1s; }
-    #adminPanelContent .card:active { transform: scale(0.96); }
-    /* ── Player visualizer ── */
-    @keyframes vizBar {
-      from { height: 3px; opacity: .5; }
-      to   { height: 16px; opacity: 1; }
-    }
-    /* ── Marquee for long track titles ── */
-    @keyframes marquee {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    /* ── Chore SVG check transition ── */
-    .chore-check-svg { transition: transform .2s cubic-bezier(0.34,1.56,0.64,1); }
-    .chore-card { transition: opacity .3s, background .3s; }
-
-    /* ══════════════════════════════════════════════
-       BOTTOM NAVIGATION BAR
-    ══════════════════════════════════════════════ */
-    #mainNav {
-      display: none; /* hidden until logged in */
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      z-index: 45;
-      background: rgba(10, 14, 26, 0.96);
-      backdrop-filter: blur(16px) saturate(180%);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      border-top: 1px solid rgba(255,255,255,.07);
-      padding-bottom: env(safe-area-inset-bottom, 0);
-      box-shadow: 0 -4px 24px rgba(0,0,0,.4);
-    }
-    body.show-nav #mainNav { display: flex; }
-    body.standby-mode #mainNav { display: none !important; }
-    body.standby-mode { padding-bottom: 0 !important; }
-
-    /* Bottom padding so content clears the nav bar */
-    body.show-nav { padding-bottom: 5rem; }
-
-    /* ── Navigation bar ─────────────────────────── */
-    .nav-bar {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      padding: .35rem .5rem;
-      gap: .15rem;
-    }
-
-    .nav-item {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: .5rem .25rem .4rem;
-      cursor: pointer;
-      border: none;
-      background: none;
-      color: #6b7280;
-      font-size: .6rem;
-      font-weight: 700;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      gap: .28rem;
-      min-height: 3.6rem;
-      border-radius: .75rem;
-      position: relative;
-      transition: color .18s, background .18s;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    .nav-item svg {
-      width: 22px; height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.75;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-      transition: transform .22s cubic-bezier(0.34,1.56,0.64,1), stroke .18s, filter .18s;
-    }
-
-    /* Tap scale feedback */
-    .nav-item:active { transform: scale(0.92); }
-
-    /* Active state — glowing pill highlight */
-    .nav-item.active {
-      color: #93c5fd;
-      background: rgba(59, 130, 246, 0.12);
-    }
-    .nav-item.active svg {
-      stroke: #60a5fa;
-      filter: drop-shadow(0 0 5px rgba(96,165,250,.55));
-      transform: translateY(-1px) scale(1.08);
-    }
-
-    /* Top accent line on active item */
-    .nav-item.active::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 20%; right: 20%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #60a5fa, transparent);
-      border-radius: 0 0 3px 3px;
-    }
-
-    /* Hover for non-touch */
-    @media (hover: hover) {
-      .nav-item:not(.active):hover {
-        color: #9ca3af;
-        background: rgba(255,255,255,.04);
-      }
-    }
-
-    /* Nav notification dot */
-    .nav-item .nav-badge {
-      position: absolute;
-      top: .45rem; 
-      right: calc(50% - 14px);
-      width: 7px; height: 7px;
-      background: #ef4444;
-      border-radius: 50%;
-      border: 1.5px solid #0B0F19;
-      display: none;
-    }
-    .nav-item.has-badge .nav-badge { display: block; }
-
-    /* ── Settings page ──────────────────────────────────── */
-    .settings-section-header {
-      display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem;
-    }
-    .settings-label {
-      display: block; font-size: .78rem; font-weight: 600; color: #9ca3af;
-      text-transform: uppercase; letter-spacing: .05em; margin-bottom: .4rem;
-    }
-    .settings-pill {
-      flex-shrink: 0; padding: .4rem 1rem; border-radius: 9999px;
-      font-size: .8rem; font-weight: 600; border: none; cursor: pointer;
-      background: rgba(255,255,255,.05); color: #9ca3af;
-      transition: background .15s, color .15s; white-space: nowrap;
-    }
-    .settings-pill.active { background: #1d4ed8; color: #fff; }
-    .settings-pill:hover:not(.active) { background: rgba(255,255,255,.1); color: #e5e7eb; }
-    .settings-toggle {
-      display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 1rem;
-    }
-    .settings-toggle-input { display: none; }
-    .settings-toggle-track {
-      width: 42px; height: 24px; border-radius: 12px; flex-shrink: 0;
-      background: #374151; position: relative; transition: background .2s;
-    }
-    .settings-toggle-track::after {
-      content: ''; position: absolute; top: 3px; left: 3px;
-      width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s;
-    }
-    .settings-toggle-input:checked + .settings-toggle-track { background: #2563eb; }
-    .settings-toggle-input:checked + .settings-toggle-track::after { transform: translateX(18px); }
-    .photo-provider-card {
-      display: flex; flex-direction: column; align-items: center; gap: .25rem;
-      padding: .85rem .5rem; border-radius: .75rem; border: 1.5px solid transparent;
-      background: rgba(255,255,255,.04); cursor: pointer; transition: all .15s;
-    }
-    .photo-provider-card:hover { background: rgba(255,255,255,.08); }
-    .photo-provider-card.active-provider { border-color: #2563eb; background: rgba(37,99,235,.12); }
-
-    /* ── Admin panel ─────────────────────────────────────── */
-    .admin-tab {
-      display: flex; align-items: center; gap: .4rem; flex-shrink: 0;
-      padding: .5rem .9rem; border-radius: .5rem; border: 1px solid transparent;
-      cursor: pointer; font-size: .78rem; font-weight: 600; letter-spacing: .02em;
-      background: rgba(255,255,255,.05); color: #9ca3af; transition: all .15s;
-    }
-    .admin-tab:hover:not(.admin-tab-active) { background: rgba(255,255,255,.1); color: #e5e7eb; }
-    .admin-tab-active { background: #1e3a5f; color: #60a5fa; border-color: rgba(96,165,250,.3); }
-    .admin-stat {
-      background: rgba(255,255,255,.04); border-radius: .75rem; padding: 1rem;
-      text-align: center; border: 1px solid rgba(255,255,255,.06);
-    }
-    .admin-stat-val { font-size: 1.6rem; font-weight: 800; line-height: 1; }
-    .admin-stat-label { font-size: .7rem; color: #6b7280; text-transform: uppercase; letter-spacing: .06em; margin-top: .25rem; }
-    .admin-tile {
-      display: flex; flex-direction: column; align-items: flex-start; gap: .2rem;
-      padding: .85rem 1rem; border-radius: .75rem; background: rgba(255,255,255,.04);
-      border: 1px solid rgba(255,255,255,.06); cursor: pointer; transition: all .15s; text-align: left;
-    }
-    .admin-tile:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.12); }
-    .admin-tile.danger { border-color: rgba(239,68,68,.15); }
-    .admin-tile.danger:hover { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.4); }
-
-
-  </style>
+  <!-- Design system (tokens, components, Tailwind colour remap). Loaded after Tailwind so it wins. -->
+  <link rel="stylesheet" href="assets/meta.css">
 </head>
 <body>
   <div id="app">
@@ -436,8 +55,8 @@
     <!-- Loading Screen -->
     <div id="loadingScreen" class="min-h-screen flex items-center justify-center">
       <div class="text-center">
-        <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-500 mx-auto mb-4"></div>
-        <p class="text-xl text-gray-400" id="loadingText">Loading Home Hub…</p>
+        <div class="animate-spin rounded-full mx-auto mb-4" style="width:40px;height:40px;border:4px solid var(--surface-2);border-top-color:var(--accent-text);"></div>
+        <p class="text-gray-400" id="loadingText" style="font-size:17px;">Loading HomeHub…</p>
       </div>
     </div>
     <script>
@@ -455,28 +74,33 @@
 
     <!-- Login Screen -->
     <div id="loginScreen" class="page min-h-screen flex items-center justify-center">
-      <div class="card max-w-md w-full text-center mx-4">
-        <h1 class="text-5xl font-bold mb-4">🏠 Home Hub</h1>
-        <p class="text-gray-400 mb-8">Your family command center</p>
-        <button id="btnGoogleLogin" class="btn btn-primary w-full text-lg py-3">Sign in with Google</button>
-        <p class="text-xs text-gray-500 mt-4">
-          By signing in, you agree to our 
-          <a href="/tos.html" target="_blank" class="text-blue-400 hover:text-blue-300 underline">Terms of Service</a> and 
-          <a href="/privacy.html" target="_blank" class="text-blue-400 hover:text-blue-300 underline">Privacy Policy</a>
+      <div class="card max-w-md w-full mx-4" style="padding:32px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+          <img src="/favicon.svg" alt="" width="40" height="40">
+          <div>
+            <h1 style="font-size:24px;line-height:28px;font-weight:700;margin:0;">HomeHub</h1>
+            <p class="text-gray-400" style="margin:2px 0 0;">The family's calendar, chores and lists in one place</p>
+          </div>
+        </div>
+        <button id="btnGoogleLogin" class="btn btn-primary btn-lg w-full">Continue with Google</button>
+        <p class="text-gray-500" style="font-size:13px;margin:16px 0 0;">
+          By continuing you agree to the
+          <a href="/tos.html" target="_blank">Terms</a> and
+          <a href="/privacy.html" target="_blank">Privacy Policy</a>.
         </p>
-        <button id="btnCheckSupabase" class="btn btn-secondary w-full text-sm py-2 mt-4">🔍 Check Supabase</button>
-        <pre id="debugOutput" style="display:none; text-align:left; font-size:0.7rem; line-height:1.4; background:#0f172a; color:#94a3b8; padding:1rem; border-radius:0.5rem; margin-top:1rem; max-height:400px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
+        <hr class="divider" style="margin:20px 0 12px;">
+        <button id="btnCheckSupabase" class="btn btn-ghost w-full" style="font-size:14px;color:var(--text-2);">Check connection</button>
+        <pre id="debugOutput" style="display:none;text-align:left;font-size:12px;line-height:1.4;background:var(--canvas);color:var(--text-2);padding:12px;border-radius:8px;margin-top:12px;max-height:400px;overflow:auto;white-space:pre-wrap;word-break:break-all;"></pre>
       </div>
     </div>
 
     <!-- Access Denied Screen -->
     <div id="accessDeniedScreen" class="page min-h-screen flex items-center justify-center">
-      <div class="card max-w-md w-full text-center mx-4">
-        <div class="text-7xl mb-6">🚫</div>
-        <h1 class="text-4xl font-bold mb-4">Access Denied</h1>
-        <p class="text-gray-400 mb-4">Your account is not authorized.</p>
-        <p class="text-gray-500 text-sm mb-8" id="deniedEmail"></p>
-        <button id="btnSignOutDenied" class="btn btn-secondary w-full">Sign Out</button>
+      <div class="card max-w-md w-full mx-4" style="padding:32px;">
+        <h1 style="font-size:24px;line-height:28px;font-weight:700;margin:0 0 8px;">This account isn't in the household</h1>
+        <p class="text-gray-400" style="margin:0 0 4px;">Ask a household admin to add it, or sign in with a different Google account.</p>
+        <p class="text-gray-500" style="font-size:14px;margin:0 0 24px;" id="deniedEmail"></p>
+        <button id="btnSignOutDenied" class="btn btn-secondary w-full">Sign out</button>
       </div>
     </div>
 
@@ -487,11 +111,11 @@
     <div id="alertPopup" class="modal-overlay hidden" style="align-items:flex-start;padding-top:4rem;">
       <div id="alertPopupCard" style="
         width:100%;max-width:42rem;border-radius:1rem;overflow:hidden;
-        background:#111827;border:1px solid rgba(255,255,255,.1);
+        background:var(--surface);border:1px solid rgba(255,255,255,.1);
         box-shadow:0 24px 60px rgba(0,0,0,.7);">
 
         <!-- Colour bar — JS sets background via data-severity -->
-        <div id="alertPopupBar" style="height:4px;background:#ef4444;transition:background .3s;"></div>
+        <div id="alertPopupBar" style="height:4px;background:var(--negative);transition:background .3s;"></div>
 
         <div style="padding:1.75rem 2rem 2rem;">
           <!-- Header row -->
@@ -502,31 +126,31 @@
                 <h2 id="alertPopupEvent" style="font-size:1.35rem;font-weight:700;color:#fff;margin:0;"></h2>
                 <span id="alertPopupSeverityPill" style="
                   font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
-                  padding:.2rem .55rem;border-radius:9999px;background:#ef4444;color:#fff;flex-shrink:0;"></span>
+                  padding:.2rem .55rem;border-radius:9999px;background:var(--negative);color:#fff;flex-shrink:0;"></span>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:.75rem;font-size:.8rem;color:#9ca3af;">
+              <div style="display:flex;flex-wrap:wrap;gap:.75rem;font-size:.8rem;color:var(--text-2);">
                 <span id="alertPopupArea"></span>
                 <span id="alertPopupExpires"></span>
               </div>
             </div>
             <button onclick="Hub.ui.dismissAlert()" aria-label="Close"
-              style="color:#6b7280;font-size:1.5rem;line-height:1;cursor:pointer;background:none;border:none;flex-shrink:0;padding:.25rem;">×</button>
+              style="color:var(--text-3);font-size:1.5rem;line-height:1;cursor:pointer;background:none;border:none;flex-shrink:0;padding:.25rem;">×</button>
           </div>
 
           <!-- AI summary — loads async -->
           <div id="alertPopupAiSection" style="
             background:rgba(255,255,255,.04);border-radius:.75rem;
             padding:1rem 1.25rem;margin-bottom:1.25rem;min-height:3rem;">
-            <p id="alertPopupAiText" style="color:#d1d5db;font-size:.9rem;line-height:1.6;margin:0;">
-              <span style="color:#6b7280;font-size:.8rem;font-style:italic;">Getting plain-language summary…</span>
+            <p id="alertPopupAiText" style="color:var(--text);font-size:.9rem;line-height:1.6;margin:0;">
+              <span style="color:var(--text-3);font-size:.8rem;font-style:italic;">Getting plain-language summary…</span>
             </p>
           </div>
 
           <!-- Full NWS text (collapsed) -->
           <div id="alertPopupFullWrap" class="hidden">
             <div style="border-top:1px solid rgba(255,255,255,.08);padding-top:1rem;margin-bottom:1rem;">
-              <p id="alertPopupDesc" style="color:#9ca3af;font-size:.8rem;line-height:1.6;white-space:pre-line;margin:0 0 .75rem;"></p>
-              <p id="alertPopupInstr" style="color:#fde68a;font-size:.8rem;line-height:1.6;margin:0;"></p>
+              <p id="alertPopupDesc" style="color:var(--text-2);font-size:.8rem;line-height:1.6;white-space:pre-line;margin:0 0 .75rem;"></p>
+              <p id="alertPopupInstr" style="color:var(--warning-text);font-size:.8rem;line-height:1.6;margin:0;"></p>
             </div>
           </div>
 
@@ -534,7 +158,7 @@
           <div style="display:flex;gap:.75rem;justify-content:space-between;align-items:center;flex-wrap:wrap;">
             <button id="alertPopupToggleFull"
               onclick="Hub.ui.toggleAlertPopupFull()"
-              style="background:none;border:none;color:#60a5fa;font-size:.82rem;cursor:pointer;padding:0;text-decoration:underline;">
+              style="background:none;border:none;color:var(--accent-text);font-size:.82rem;cursor:pointer;padding:0;text-decoration:underline;">
               View full alert ↓
             </button>
             <button id="btnDismissAlert" onclick="Hub.ui.dismissAlert()"
@@ -548,111 +172,112 @@
 
     <!-- ========== DASHBOARD ========== -->
     <div id="dashboardPage" class="page">
-      <div class="max-w-7xl mx-auto p-4 md:p-6">
-        <!-- Header -->
-        <header class="mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div>
-            <h1 id="homeHubTitle" class="text-4xl md:text-5xl font-bold">🏠 Home Hub</h1>
-            <p class="text-gray-400 mt-2 text-base" id="dashboardDate"></p>
-            <p class="text-blue-400 text-base mt-1" id="dashboardGreeting"></p>
-          </div>
-          <!-- Sign out and standby — bottom nav handles all page routing -->
-          <div class="flex gap-2">
-            <button onclick="Hub.router.go('standby')" class="btn btn-secondary text-sm py-2 px-3" title="Standby mode">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-            </button>
-            <button id="btnSignOut" class="btn btn-secondary text-sm py-2 px-3" title="Sign out">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            </button>
-          </div>
-        </header>
+      <div class="dash">
 
-        <!-- Bento Grid Dashboard -->
-        <div class="bento-grid">
+        <!-- Today rail: the glanceable column a kiosk is read from across the room -->
+        <aside class="dash-rail" aria-label="Today">
+          <section class="today">
+            <div class="today-top">
+              <div>
+                <p id="homeHubTitle" class="hub-household">Home</p>
+                <p class="hub-clock" id="dashClock" aria-live="off">--:--</p>
+                <p class="hub-date" id="dashboardDate"></p>
+                <p class="hub-greeting" id="dashboardGreeting"></p>
+              </div>
+              <div class="today-actions">
+                <button onclick="Hub.router.go('standby')" class="icon-btn" title="Standby" aria-label="Start standby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+                <button id="btnSignOut" class="icon-btn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
+              </div>
+            </div>
 
-          <!-- Calendar Widget — spans 2 cols on tablet+ -->
-          <div class="card card-enter bento-span-2">
+            <div class="today-weather">
+              <div class="card-title">
+                <h2>Weather</h2>
+                <button onclick="Hub.router.go('weather')" class="card-link">Forecast</button>
+              </div>
+              <div id="dashboardWeather">
+                <div class="skeleton skeleton-text" style="width:80%"></div>
+                <div class="skeleton skeleton-text" style="width:60%"></div>
+              </div>
+            </div>
+
+            <div class="today-quick">
+              <button class="quick" onclick="Hub.tools?.openTimerSheet?.()"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Timer</span></button>
+              <button class="quick" onclick="Hub.tools?.openNoteComposer?.()"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M15 20v-5h5M8 9h8M8 13h4"/></svg><span>Note</span></button>
+              <button class="quick" onclick="Hub.router.go('tools')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Tools</span></button>
+            </div>
+          </section>
+
+          <div id="dashTimers" class="timer-strip" aria-live="polite"></div>
+
+          <section class="card" style="margin:0;">
+            <div class="card-title">
+              <h2>Notes</h2>
+              <button class="card-link" onclick="Hub.tools?.openNoteComposer?.()">Add</button>
+            </div>
+            <div id="dashNotes" class="note-list"><p class="empty">No notes yet.</p></div>
+          </section>
+        </aside>
+
+        <!-- The family's day -->
+        <div class="dash-main">
+          <section class="card span-2">
             <div id="calendarWidget">
               <div class="skeleton skeleton-block mb-2"></div>
               <div class="skeleton skeleton-text" style="width:70%"></div>
             </div>
-          </div>
+          </section>
 
-          <!-- Weather Card -->
-          <div class="card card-enter">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-xl font-bold">☀️ Weather</h2>
-              <button onclick="Hub.router.go('weather')" class="text-blue-400 hover:text-blue-300 text-sm">
-                Full Forecast →
-              </button>
-            </div>
-            <div id="dashboardWeather">
-              <div class="skeleton skeleton-text" style="width:80%"></div>
-              <div class="skeleton skeleton-text" style="width:60%"></div>
-            </div>
-          </div>
-
-          <!-- Dog Treat Status Widget -->
-          <div class="card card-enter">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-bold text-xl">🐕 Barker</h3>
-              <button onclick="Hub.treats.showQuickAdd()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg font-semibold transition-colors">
-                + Treat
-              </button>
-            </div>
-            <div id="dogStatusWidget">
-              <div class="skeleton skeleton-block"></div>
-            </div>
-          </div>
-
-          <!-- Chores Preview -->
-          <div class="card card-enter">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-xl font-bold">Today's Chores</h2>
-              <button onclick="Hub.router.go('chores')" class="text-blue-400 hover:text-blue-300 text-sm">
-                View All →
-              </button>
+          <section class="card">
+            <div class="card-title">
+              <h2>Today's chores</h2>
+              <button onclick="Hub.router.go('chores')" class="card-link">See all</button>
             </div>
             <div id="dashboardChores" class="space-y-2">
               <div class="skeleton skeleton-text"></div>
               <div class="skeleton skeleton-text" style="width:85%"></div>
               <div class="skeleton skeleton-text" style="width:70%"></div>
             </div>
-          </div>
+          </section>
 
-          <!-- Now Playing Widget -->
-          <div class="card card-enter">
-            <h2 class="text-xl font-bold mb-4">🎵 Now Playing</h2>
-            <div id="nowPlayingWidget"></div>
-          </div>
+          <section class="card">
+            <div class="card-title">
+              <h2>Barker</h2>
+              <button onclick="Hub.treats.showQuickAdd()" class="btn btn-soft" style="height:32px;">Log treat</button>
+            </div>
+            <div id="dogStatusWidget">
+              <div class="skeleton skeleton-block"></div>
+            </div>
+          </section>
 
-          <!-- Chore Leaderboard -->
-          <div class="card card-enter">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-xl font-bold">🏆 This Week</h2>
-              <span class="text-xs text-gray-500">Chores completed</span>
+          <section class="card">
+            <div class="card-title">
+              <h2>This week</h2>
+              <span class="meta">Chores done</span>
             </div>
             <div id="choreLeaderboard">
               <div class="skeleton skeleton-text"></div>
               <div class="skeleton skeleton-text" style="width:75%"></div>
             </div>
-          </div>
+          </section>
 
-          <!-- Photos Widget — full width -->
-          <div class="card card-enter bento-span-3">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-bold text-xl">📸 Family Photos</h3>
-            </div>
+          <section class="card">
+            <div class="card-title"><h2>Now playing</h2></div>
+            <div id="nowPlayingWidget"></div>
+          </section>
+
+          <section class="card span-2">
+            <div class="card-title"><h2>Family photos</h2></div>
             <div id="immichDashboardWidget" class="min-h-[200px]">
               <div class="grid grid-cols-3 gap-2">
-                <div class="skeleton" style="aspect-ratio:16/9;border-radius:.5rem;"></div>
-                <div class="skeleton" style="aspect-ratio:16/9;border-radius:.5rem;"></div>
-                <div class="skeleton" style="aspect-ratio:16/9;border-radius:.5rem;"></div>
+                <div class="skeleton" style="aspect-ratio:16/9;"></div>
+                <div class="skeleton" style="aspect-ratio:16/9;"></div>
+                <div class="skeleton" style="aspect-ratio:16/9;"></div>
               </div>
             </div>
-          </div>
+          </section>
+        </div>
 
-        </div><!-- end bento-grid -->
       </div>
     </div>
 
@@ -673,7 +298,7 @@
       </div>
 
       <!-- Dark overlay for readability -->
-      <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/20"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/20" style="background:linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0) 55%, rgba(0,0,0,.25))"></div>
 
       <!-- Content overlay -->
       <div class="relative z-10 min-h-screen p-4 sm:p-6 md:p-8 flex flex-col justify-end" id="standbyContent">
@@ -687,22 +312,22 @@
         <!-- Info cards — hidden during quiet hours dim/deep mode -->
         <div id="standbyInfoCards" class="w-full max-w-6xl mb-4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;transition:opacity 1.5s ease;">
 
-          <div class="glass-panel rounded-xl p-3 min-w-0">
-            <h3 class="text-xs font-semibold mb-1 text-blue-400 uppercase tracking-wide">📅 Upcoming</h3>
+          <div class="standby-panel">
+            <h3>Upcoming</h3>
             <div id="standbyCalendar" class="space-y-1 text-xs max-h-28 overflow-hidden">
               <p class="text-gray-400">Loading…</p>
             </div>
           </div>
 
-          <div class="glass-panel rounded-xl p-3 min-w-0">
-            <h3 class="text-xs font-semibold mb-1 text-green-400 uppercase tracking-wide">✅ Chores</h3>
+          <div class="standby-panel">
+            <h3>Chores</h3>
             <div id="standbyChores" class="space-y-1 text-xs max-h-28 overflow-hidden">
               <p class="text-gray-400">Loading…</p>
             </div>
           </div>
 
-          <div class="glass-panel rounded-xl p-3 min-w-0">
-            <h3 class="text-xs font-semibold mb-1 text-yellow-400 uppercase tracking-wide">🌤️ Weather</h3>
+          <div class="standby-panel">
+            <h3>Weather</h3>
             <div id="standbyWeather" class="text-xs">
               <p class="text-gray-400">Loading…</p>
             </div>
@@ -710,8 +335,8 @@
             <div id="standbyAlertStrip" class="standby-alert-strip mt-1 hidden"></div>
           </div>
 
-          <div class="glass-panel rounded-xl p-3 min-w-0 flex flex-col justify-center">
-            <h3 class="text-xs font-semibold mb-1 text-purple-400 uppercase tracking-wide">🎵 Now Playing</h3>
+          <div class="standby-panel flex flex-col justify-center">
+            <h3>Now Playing</h3>
             <div id="standbyNowPlaying" class="text-xs">
               <p class="text-gray-400">Nothing playing</p>
             </div>
@@ -731,12 +356,12 @@
     <div id="weatherPage" class="page">
       <div class="max-w-7xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">🌤️ Weather Center</h1>
-          <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+          <h1 class="text-3xl font-bold">Weather Center</h1>
+          
         </header>
         <div id="weatherContent"><p class="text-gray-400">Loading detailed weather…</p></div>
         <div class="card mt-6">
-          <h2 class="text-xl font-bold mb-4">🌧 Rain Radar</h2>
+          <h2 class="text-xl font-bold mb-4">Rain Radar</h2>
           <div id="rainRadar" class="bg-gray-800 rounded-lg p-4 text-center">
             <p class="text-gray-400 text-sm">Loading radar…</p>
           </div>
@@ -748,11 +373,11 @@
     <div id="choresPage" class="page">
       <div class="max-w-7xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">✅ Chores</h1>
+          <h1 class="text-3xl font-bold">Chores</h1>
           <div class="flex gap-3 flex-wrap">
-            <button id="btnAddChore" class="btn btn-primary">+ Add Chore</button>
-            <button id="btnManualResetChores" class="btn btn-secondary text-sm" title="Force-reset all daily/weekly chores to pending">🔄 Reset Today</button>
-            <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+            <button id="btnAddChore" class="btn btn-primary">Add chore</button>
+            <button id="btnManualResetChores" class="btn btn-secondary text-sm" title="Force-reset all daily/weekly chores to pending">Reset today</button>
+            
           </div>
         </header>
         <div id="choresList"></div>
@@ -764,10 +389,10 @@
       <div class="max-w-4xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
           <div>
-            <h1 class="text-3xl font-bold">🐕 Barker</h1>
+            <h1 class="text-3xl font-bold">Barker</h1>
             <p class="text-gray-400 text-sm mt-1">Daily calorie tracker</p>
           </div>
-          <button onclick="Hub.treats.showQuickAdd()" class="btn btn-primary">+ Log Treat</button>
+          <button onclick="Hub.treats.showQuickAdd()" class="btn btn-primary">Log treat</button>
         </header>
 
         <!-- Calorie ring + stats -->
@@ -798,10 +423,10 @@
     <div id="statusPage" class="page">
       <div class="max-w-4xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">📊 System Status</h1>
+          <h1 class="text-3xl font-bold">System Status</h1>
           <div class="flex gap-3">
             <button id="btnRefreshStatus" class="btn btn-primary">Refresh</button>
-            <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+            <button onclick="Hub.router.go('dashboard')" class="icon-btn" aria-label="Back to home" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
           </div>
         </header>
         <div id="statusContent"><p class="text-gray-400">Checking services…</p></div>
@@ -815,12 +440,12 @@
     <div id="controlPage" class="page">
       <div class="max-w-4xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">🛰️ Site Control Center</h1>
-          <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+          <h1 class="text-3xl font-bold">Site Control Center</h1>
+          <button onclick="Hub.router.go('dashboard')" class="icon-btn" aria-label="Back to home" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         </header>
 
         <div id="controlAdminGate" class="card mb-6 hidden">
-          <h2 class="text-xl font-bold mb-2">🔒 Admin only</h2>
+          <h2 class="text-xl font-bold mb-2">Admin only</h2>
           <p class="text-gray-400 text-sm">This page is restricted to household admins.</p>
         </div>
 
@@ -880,7 +505,7 @@
 
               <div class="flex flex-wrap gap-3">
                 <button id="btnControlLoad" class="btn btn-secondary">Reload</button>
-                <button id="btnControlSave" class="btn btn-primary">💾 Save</button>
+                <button id="btnControlSave" class="btn btn-primary">Save</button>
               </div>
               <p id="controlStatus" class="text-xs text-gray-500"></p>
             </div>
@@ -909,18 +534,18 @@
         <!-- ── Header ──────────────────────────────────────────── -->
         <header class="mb-8">
           <h1 class="text-3xl font-bold tracking-tight">Settings</h1>
-          <p class="text-gray-500 text-sm mt-1">Personalize HomeHub for your household</p>
+          <p class="text-gray-500 text-sm mt-1">Set up HomeHub for your household</p>
         </header>
 
         <!-- ── Section nav pills ───────────────────────────────── -->
         <div class="flex gap-2 overflow-x-auto pb-2 mb-6" style="scrollbar-width:none;">
-          <button onclick="Hub.app._settingsSection('location')"   class="settings-pill active" id="spill-location">📍 Location</button>
-          <button onclick="Hub.app._settingsSection('photos')"     class="settings-pill" id="spill-photos">📸 Photos</button>
-          <button onclick="Hub.app._settingsSection('calendars')"  class="settings-pill" id="spill-calendars">📅 Calendars</button>
-          <button onclick="Hub.app._settingsSection('standby')"    class="settings-pill" id="spill-standby">💤 Standby</button>
-          <button onclick="Hub.app._settingsSection('display')"    class="settings-pill" id="spill-display">🖥 Display</button>
-          <button onclick="Hub.app._settingsSection('notify')"     class="settings-pill" id="spill-notify">🔔 Alerts</button>
-          <button onclick="Hub.app._settingsSection('system')"     class="settings-pill" id="spill-system">⚙️ System</button>
+          <button onclick="Hub.app._settingsSection('location')"   class="settings-pill active" id="spill-location">Location</button>
+          <button onclick="Hub.app._settingsSection('photos')"     class="settings-pill" id="spill-photos">Photos</button>
+          <button onclick="Hub.app._settingsSection('calendars')"  class="settings-pill" id="spill-calendars">Calendars</button>
+          <button onclick="Hub.app._settingsSection('standby')"    class="settings-pill" id="spill-standby">Standby</button>
+          <button onclick="Hub.app._settingsSection('display')"    class="settings-pill" id="spill-display">Display</button>
+          <button onclick="Hub.app._settingsSection('notify')"     class="settings-pill" id="spill-notify">Alerts</button>
+          <button onclick="Hub.app._settingsSection('system')"     class="settings-pill" id="spill-system">System</button>
         </div>
 
         <!-- ── Sections ────────────────────────────────────────── -->
@@ -966,7 +591,7 @@
               <li>🖼 <span class="text-gray-200">Imgur</span> — add to the public album (edit the ID in <code class="text-blue-300">config.js</code>)</li>
             </ul>
             <p class="text-xs text-gray-500 mt-2">Both sources are configured in <code class="text-blue-300">config.js</code>. If both are empty, placeholder photos are shown so the slideshow is never blank.</p>
-            <button onclick="Hub.app._testSlideshow()" class="btn btn-secondary text-sm mt-2">▶ Test Slideshow</button>
+            <button onclick="Hub.app._testSlideshow()" class="btn btn-secondary text-sm mt-2">Test slideshow</button>
           </div>
 
           <!-- CLOUDINARY DIAGNOSTICS PANEL -->
@@ -980,10 +605,10 @@
 
             <div class="flex gap-2">
               <button onclick="Hub.photos.runDiagnostics()" id="btnCfDiag" class="btn btn-secondary text-xs py-1.5 px-3">
-                🔍 Run Diagnostics
+                Run diagnostics
               </button>
               <button onclick="Hub.photos.testWorkerUrl()" id="btnCfTestUrl" class="btn btn-secondary text-xs py-1.5 px-3">
-                📡 Connection Test
+                Connection test
               </button>
             </div>
           </div>
@@ -1013,7 +638,7 @@
             <div>
               <label class="settings-label">Auto-enter after (minutes of inactivity)</label>
               <div class="flex items-center gap-4">
-                <input id="settingIdleTimeout" type="range" min="1" max="60" value="10" class="flex-1" style="accent-color:#3b82f6;"
+                <input id="settingIdleTimeout" type="range" min="1" max="60" value="10" class="flex-1" 
                   oninput="document.getElementById('idleTimeoutVal').textContent=this.value+'m'">
                 <span id="idleTimeoutVal" class="text-sm font-semibold text-blue-400 w-8">10m</span>
               </div>
@@ -1034,10 +659,19 @@
             <span class="text-2xl">🖥</span>
             <div><h2 class="text-lg font-bold">Display & Input</h2><p class="text-gray-500 text-xs">Optimize for your screen and input method</p></div>
           </div>
+          <div class="card space-y-3">
+            <p class="text-sm font-semibold text-gray-300">Theme</p>
+            <div class="flex gap-2 flex-wrap" role="group" aria-label="Theme">
+              <button class="chip" data-theme-choice="dark" onclick="Hub.tools?.setTheme?.('dark')">Dark</button>
+              <button class="chip" data-theme-choice="light" onclick="Hub.tools?.setTheme?.('light')">Light</button>
+              <button class="chip" data-theme-choice="auto" onclick="Hub.tools?.setTheme?.('auto')">Automatic</button>
+            </div>
+            <p class="text-xs text-gray-500">Automatic follows this device's setting, or switches to light from 7 AM to 7 PM.</p>
+          </div>
           <div class="card space-y-4">
             <div class="flex gap-3">
-              <button onclick="Hub.ui.enterFullscreen()" class="btn btn-primary flex-1">⛶ Fullscreen</button>
-              <button onclick="Hub.ui.exitFullscreen()"  class="btn btn-secondary flex-1">✕ Exit</button>
+              <button onclick="Hub.ui.enterFullscreen()" class="btn btn-primary flex-1">Fullscreen</button>
+              <button onclick="Hub.ui.exitFullscreen()"  class="btn btn-secondary flex-1">Exit fullscreen</button>
             </div>
             <p id="fullscreenStatus" class="text-xs text-gray-500 text-center"></p>
           </div>
@@ -1082,7 +716,7 @@
                 class="btn btn-secondary px-5 flex-shrink-0">Enable</button>
             </div>
           </div>
-          <div class="card" style="border-color:rgba(251,191,36,.2);background:rgba(251,191,36,.03);">
+          <div class="card" >
             <p class="text-xs text-yellow-400 font-semibold mb-1">How it works</p>
             <p class="text-xs text-gray-400">Your browser subscribes to push notifications. When HomeHub detects a Severe or Extreme weather alert from the National Weather Service, a notification is sent to every household device that has this enabled — even in standby or background.</p>
           </div>
@@ -1096,10 +730,10 @@
           </div>
 
           <!-- Admin access card -->
-          <div id="settingsAdminCard" class="card" style="border:1px solid rgba(239,68,68,.25);background:rgba(239,68,68,.04);">
+          <div id="settingsAdminCard" class="card" style="box-shadow:inset 0 0 0 1px rgba(228,30,63,.35);">
             <div class="flex items-center justify-between gap-4">
               <div>
-                <h3 class="font-bold">🛠 Admin Panel</h3>
+                <h3 class="font-bold">Admin Panel</h3>
                 <p class="text-gray-400 text-sm mt-0.5">Household management, chore controls, debug tools</p>
               </div>
               <div id="settingsAdminBtn" class="flex-shrink-0">
@@ -1128,7 +762,7 @@
         <!-- ── Save button (visible in all sections except display/system) -->
         <div id="settingsSaveRow" class="mt-6 pt-4 border-t border-gray-800">
           <button id="btnSaveSettings" class="btn btn-primary w-full py-3 text-base font-semibold">
-            💾 Save Settings
+            Save settings
           </button>
           <p class="text-center text-xs text-gray-600 mt-2">Settings sync to your account and persist across devices</p>
         </div>
@@ -1140,14 +774,13 @@
   <!-- Grocery: Confirm Clear All modal -->
   <div id="groceryClearModal" class="modal-overlay hidden">
     <div class="card max-w-sm w-full text-center">
-      <p class="text-3xl mb-3">🗑️</p>
-      <h2 class="text-xl font-bold mb-2">Clear All Groceries?</h2>
+            <h2 class="text-xl font-bold mb-2">Clear All Groceries?</h2>
       <p class="text-gray-400 text-sm mb-6">This will delete every item from the household list. This cannot be undone.</p>
       <div class="flex gap-3">
         <button onclick="Hub.ui.closeModal('groceryClearModal')"
           class="btn btn-secondary flex-1">Cancel</button>
         <button onclick="Hub.grocery.confirmClearAllConfirmed()"
-          class="btn btn-primary flex-1" style="background:#dc2626;">Yes, Clear All</button>
+          class="btn btn-primary flex-1" style="background:var(--negative);">Yes, Clear All</button>
       </div>
     </div>
   </div>
@@ -1182,12 +815,32 @@
   </div>
 
 
+    <!-- ========== TOOLS ========== -->
+    <div id="toolsPage" class="page">
+      <div class="page-frame">
+        <header class="page-head">
+          <div>
+            <h1>Tools</h1>
+            <p>Timers, notes, countdowns and a few helpers for the kitchen counter</p>
+          </div>
+        </header>
+        <div class="tools-grid" id="toolsGrid">
+          <section class="card" id="toolTimers"></section>
+          <section class="card" id="toolNotes"></section>
+          <section class="card" id="toolCountdowns"></section>
+          <section class="card" id="toolSky"></section>
+          <section class="card" id="toolPicker"></section>
+          <section class="card" id="toolStopwatch"></section>
+        </div>
+      </div>
+    </div>
+
     <!-- ========== RADIO PAGE ========== -->
     <div id="radioPage" class="page">
       <div class="max-w-4xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl md:text-4xl font-bold">📻 Radio</h1>
-          <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+          <h1 class="text-3xl md:text-4xl font-bold">Radio</h1>
+          
         </header>
         <!-- Radio player rendered by Hub.radio._renderPage() into this container -->
         <div id="radioPlayerArea">
@@ -1200,8 +853,8 @@
     <div id="musicPage" class="page">
       <div class="max-w-4xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl md:text-4xl font-bold">🎵 Music</h1>
-          <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+          <h1 class="text-3xl md:text-4xl font-bold">Music</h1>
+          
         </header>
         <!-- Music player rendered by Hub.music._renderPage() into this container -->
         <div id="musicPlayerArea">
@@ -1214,8 +867,8 @@
     <div id="groceryPage" class="page">
       <div class="max-w-5xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">🛒 Grocery List</h1>
-          <button onclick="Hub.router.go('dashboard')" class="btn btn-secondary">← Back</button>
+          <h1 class="text-3xl font-bold">Grocery List</h1>
+          
         </header>
         <div id="groceryList">
           <p class="text-gray-400 text-center py-8">Loading…</p>
@@ -1232,7 +885,7 @@
             <h1 class="text-3xl font-bold tracking-tight">Admin Panel</h1>
             <p class="text-gray-500 text-sm mt-1" id="adminSubtitle">Household control console</p>
           </div>
-          <button onclick="Hub.router.go('settings')" class="btn btn-secondary text-sm flex-shrink-0">← Settings</button>
+          <button onclick="Hub.router.go('settings')" class="btn btn-secondary">Settings</button>
         </header>
 
         <!-- Admin tabs -->
@@ -1350,6 +1003,13 @@
           <span>Music</span>
         </button>
 
+        <!-- Tools -->
+        <button class="nav-item" id="nav-tools" onclick="Hub.router.go('tools')" aria-label="Tools">
+          <div class="nav-badge"></div>
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+          <span>Tools</span>
+        </button>
+
         <!-- Dog Treats -->
         <button class="nav-item" id="nav-treats" onclick="Hub.router.go('treats')" aria-label="Dog">
           <div class="nav-badge"></div>
@@ -1397,6 +1057,7 @@
   <script src="assets/radio.js"></script>
   <script src="assets/music.js"></script>
   <script src="assets/notifications.js"></script>
+  <script src="assets/tools.js"></script>
   <script src="assets/app.js"></script>
 
   <!-- Service Worker registration (PWA — no UI here, install UI lives in Admin Panel only) -->

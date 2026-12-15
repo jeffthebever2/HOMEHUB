@@ -566,16 +566,16 @@ Hub.player = {
     overlay.id = 'autoplayOverlay';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:9999;';
     overlay.innerHTML = `
-      <div style="background:#1E2738;border-radius:1rem;padding:2rem;max-width:400px;width:90%;text-align:center;border:1px solid rgba(255,255,255,.1);">
+      <div style="background:var(--surface-2);border-radius:1rem;padding:2rem;max-width:400px;width:90%;text-align:center;border:1px solid rgba(255,255,255,.1);">
         <div style="font-size:3rem;margin-bottom:1rem;">📻</div>
         <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:.5rem;">Tap to Start Audio</h2>
-        <p style="color:#9ca3af;font-size:.875rem;margin-bottom:1.5rem;">Your browser requires a tap to begin audio playback.</p>
-        <button id="autoplayTapBtn" style="background:#3b82f6;color:#fff;border:none;border-radius:.5rem;padding:.75rem 2rem;font-size:1rem;font-weight:600;cursor:pointer;width:100%;">
+        <p style="color:var(--text-2);font-size:.875rem;margin-bottom:1.5rem;">Your browser requires a tap to begin audio playback.</p>
+        <button id="autoplayTapBtn" style="background:var(--accent);color:#fff;border:none;border-radius:.5rem;padding:.75rem 2rem;font-size:1rem;font-weight:600;cursor:pointer;width:100%;">
           ▶ Play ${Hub.utils.esc(this.state.title)}
         </button>
         <br><br>
         <button onclick="document.getElementById('autoplayOverlay').remove()"
-          style="background:transparent;color:#6b7280;border:none;cursor:pointer;font-size:.85rem;">Cancel</button>
+          style="background:transparent;color:var(--text-3);border:none;cursor:pointer;font-size:.85rem;">Cancel</button>
       </div>`;
     document.body.appendChild(overlay);
     document.getElementById('autoplayTapBtn').onclick = () => {
@@ -692,7 +692,7 @@ Hub.player = {
       container.innerHTML = isStandby
         ? '<p class="text-gray-400">Nothing playing</p>'
         : `<div class="player-idle flex flex-col items-center justify-center gap-3 py-6 text-gray-500">
-             <div style="width:64px;height:64px;border-radius:50%;background:#1e2d3d;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🎵</div>
+             <div style="width:64px;height:64px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
              <p class="text-sm">Nothing playing</p>
              <p class="text-xs text-gray-600">Use the Radio or Music page to start playback</p>
            </div>`;
@@ -704,7 +704,7 @@ Hub.player = {
              : 'text-yellow-400';
 
     if (isStandby) {
-      const icon = this.state.currentSource === 'music' ? '🎵' : '📻';
+      const icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
       const sub  = this.state.currentSource === 'music' ? Hub.utils.esc(this.state.musicArtist) : '';
       container.innerHTML = `
         <div class="flex items-center gap-2 leading-tight overflow-hidden">
@@ -721,7 +721,7 @@ Hub.player = {
     // ── Full dashboard mini-player ──────────────────────────────
     const isMusic = this.state.currentSource === 'music';
     const volPct = Math.round(this.state.volume * 100);
-    const vizColor = isMusic ? '#8b5cf6' : '#3b82f6';
+    const vizColor = isMusic ? '#a076f9' : '#2374e1';
     const vizBars = this.state.isPlaying ? `
       <div class="player-viz flex items-end gap-0.5" style="height:18px;">
         ${[1,2,3,4,5].map((_, i) => `
@@ -739,7 +739,7 @@ Hub.player = {
       ? `<img src="${Hub.utils.esc(this.state.musicThumbnail)}" alt=""
            style="width:60px;height:60px;border-radius:.75rem;object-fit:cover;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.4);"
            onerror="this.style.display='none'">`
-      : `<div style="width:60px;height:60px;border-radius:.75rem;background:#1a2535;
+      : `<div style="width:60px;height:60px;border-radius:.75rem;background:var(--surface-2);
            display:flex;align-items:center;justify-content:center;font-size:1.8rem;
            flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.4);">📻</div>`;
 
@@ -787,7 +787,7 @@ Hub.player = {
           <div class="flex items-center gap-1.5 ml-2">
             <span class="text-gray-400" style="font-size:.9rem;">${volPct < 10 ? '🔇' : volPct < 50 ? '🔉' : '🔊'}</span>
             <input type="range" min="0" max="100" value="${volPct}"
-              style="width:60px;accent-color:#8b5cf6;height:4px;"
+              style="width:60px;accent-color:var(--special);height:4px;"
               oninput="Hub.player.setVolume(this.value/100)">
           </div>
         </div>

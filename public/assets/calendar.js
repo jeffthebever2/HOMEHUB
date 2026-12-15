@@ -364,8 +364,8 @@ Hub.calendar = {
       
       widget.innerHTML = `
         <div class="bg-blue-900 bg-opacity-30 rounded-lg p-4 text-center">
-          <p class="text-2xl mb-2">📅</p>
-          <p class="text-sm font-medium mb-2">Calendar Not Connected</p>
+          
+          <p class="text-sm font-medium mb-2">Calendar not connected</p>
           <p class="text-xs text-gray-400 mb-3">${Hub.utils.esc(events.error)}</p>
           ${needsReauth ? `
             <button onclick="Hub.auth.signInGoogle()" class="btn btn-primary text-xs">
@@ -385,7 +385,7 @@ Hub.calendar = {
     if (!events || events.length === 0) {
       widget.innerHTML = `
         <div class="text-center py-4">
-          <p class="text-gray-400 text-sm mb-2">📅 No upcoming events</p>
+          <p class="text-gray-400 text-sm mb-2">No upcoming events</p>
           <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-blue-400 hover:text-blue-300">
             + Create Event
           </button>
@@ -507,7 +507,7 @@ Hub.calendar = {
     widget.innerHTML = `
       <div>
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-lg flex items-center">📅 Calendar${offlineBadge}</h3>
+          <h3 class="font-bold text-lg flex items-center">Calendar${offlineBadge}</h3>
           <div class="flex gap-2">
             <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-green-400 hover:text-green-300 font-medium">
               + Add
@@ -535,7 +535,7 @@ Hub.calendar = {
    */
   showSetupInstructions() {
     alert(
-      '📅 Google Calendar Setup:\n\n' +
+      'Google Calendar setup:\n\n' +
       'Calendar permissions are now requested automatically!\n\n' +
       'If you\'re seeing this message:\n\n' +
       '1. Sign out of Home Hub\n' +

@@ -334,7 +334,7 @@ Hub.control = {
         <input type="range" min="0" max="1" step="0.05"
           value="${Hub.player?.state?.volume ?? 0.7}"
           oninput="Hub.player?.setVolume(parseFloat(this.value));document.getElementById('adminVolVal').textContent=Math.round(this.value*100)+'%'"
-          class="flex-1" style="accent-color:#3b82f6;">
+          class="flex-1" style="accent-color:var(--accent);">
         <span id="adminVolVal" class="text-sm w-10 text-right">${Math.round((Hub.player?.state?.volume ?? 0.7)*100)}%</span>
       </div>
     </div>
@@ -430,7 +430,7 @@ Hub.control = {
       <span class="text-sm text-gray-400 w-28 flex-shrink-0">${label}</span>
       <input type="range" id="admin_${id}" min="${min}" max="${max}" value="${val}"
         oninput="${oninput};document.getElementById('adminV_${id}').textContent=this.value"
-        class="flex-1" style="accent-color:#3b82f6;">
+        class="flex-1" style="accent-color:var(--accent);">
       <span id="adminV_${id}" class="text-xs w-8 text-right text-gray-400">${val}</span>
     </div>`;
   },

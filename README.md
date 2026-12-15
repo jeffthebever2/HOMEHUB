@@ -1,6 +1,8 @@
-# 🏠 HomeHub
+# HomeHub
 
-A family kiosk dashboard deployed on Vercel. Displays weather, chores, calendar, grocery list, dog tracker, photos, and radio — all behind a Supabase-backed login.
+A family kiosk dashboard: weather, chores, calendar, grocery list, dog tracker, photos, radio, and a Tools page (timers, family notes, countdowns, sunrise and moon, a fair picker, a stopwatch), all behind a Supabase-backed login.
+
+It runs on Cloudflare Pages at `homehub.scotthome.xyz` behind Cloudflare Access, and still runs on Vercel until the switch-over is done. The same `api/` handlers serve both.
 
 ---
 
@@ -81,6 +83,17 @@ Individual migration files (run in order if starting fresh):
 3. `migration-add-household-last-chore-reset.sql`
 4. `migration-site-control.sql`
 5. `supabase-migration-photo-provider.sql`
+6. `migration-security-and-perf-hardening.sql`
+7. `migration-household-notes.sql` (family notes board; without it notes stay on each device)
+
+---
+
+## Look and feel
+
+`public/assets/meta.css` is the design system: Meta's product style (flat
+neutral surfaces, one blue for actions, system fonts, colour only for state).
+Dark is the default; Settings → Display → Theme switches to light or follows the
+device.
 
 ---
 
@@ -130,14 +143,42 @@ Set `CRON_SECRET` so only Vercel Cron can trigger it.
 
 ---
 
+## Cloudflare Pages
+
+- Project `homehub`, built from this repo. No build command; output directory `public`.
+  `functions/api/[[route]].js` serves every `/api/*` handler, so the handlers
+  keep their Vercel `(req, res)` shape.
+- `wrangler.toml` holds the public settings (Supabase URL, anon key, time zone).
+  Set the private ones as Pages secrets (Settings → Variables and Secrets, or
+  `wrangler pages secret put NAME --project-name homehub`):
+  `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT`, `CRON_SECRET`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`,
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and whichever weather and AI keys
+  you use (`TOMORROW_KEY`, `VISUAL_CROSSING_KEY`, `AI_API_KEY` or
+  `ANTHROPIC_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN`).
+- Sign-in on the new domain needs `https://homehub.scotthome.xyz` in Supabase
+  (Authentication → URL Configuration → Redirect URLs) and in Firebase
+  (Authentication → Settings → Authorized domains).
+- Pages has no cron. The daily chore reset stays on Vercel Cron until the
+  switch-over adds a small scheduled Worker that calls it with `CRON_SECRET`
+  and an Access service token.
+- Push notifications use `lib/webpush.js` (Web Crypto, RFC 8291 + VAPID), which
+  runs on both Node and Workers.
+
+Local check: `npx wrangler pages dev` serves `public/` and the functions on
+port 8788.
+
+---
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-Runs the API handler tests in `tests/` with Node's built-in test runner
-(Node 18+). They mock `fetch`, so no network or Supabase is needed.
+Runs the API handler, Pages adapter and Web Push tests in `tests/` with Node's
+built-in test runner (Node 18+). They mock `fetch`, so no network or Supabase
+is needed.
 
 ---
 

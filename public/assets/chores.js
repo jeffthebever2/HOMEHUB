@@ -200,14 +200,14 @@ Hub.chores = {
         var pending = list.filter(function (c) { return c.status !== 'done'; });
         var done = list.filter(function (c) { return c.status === 'done'; });
         var pct = list.length ? Math.round(done.length / list.length * 100) : 0;
-        var barColor = pct === 100 ? '#16a34a' : pct >= 60 ? '#f59e0b' : '#3b82f6';
+        var barColor = pct === 100 ? '#31a24c' : pct >= 60 ? '#f7b928' : '#2374e1';
 
         return '<div class="mb-8" data-category="' + Hub.utils.esc(category) + '">' +
           '<div class="flex items-center justify-between mb-2">' +
             '<h2 class="text-2xl font-bold">' + Hub.utils.esc(category) + '</h2>' +
             '<span class="text-sm text-gray-400">' + done.length + ' / ' + list.length + ' done</span>' +
           '</div>' +
-          '<div class="rounded-full overflow-hidden mb-4" style="height:6px;background:#1e2d3d;">' +
+          '<div class="rounded-full overflow-hidden mb-4" style="height:6px;background:var(--surface-2);">' +
             '<div data-progress-bar style="width:' + pct + '%;height:100%;background:' + barColor + ';border-radius:9999px;transition:width .5s cubic-bezier(0.34,1.1,0.64,1);"></div>' +
           '</div>' +
           '<div class="space-y-3">' +
@@ -232,8 +232,8 @@ Hub.chores = {
            onclick="Hub.chores.toggleChore('${c.id}', ${isDone ? 'false' : 'true'}, this)"
            style="cursor:pointer;flex-shrink:0;margin-top:2px;">
         <circle cx="10" cy="10" r="9"
-          fill="${isDone ? '#16a34a' : 'transparent'}"
-          stroke="${isDone ? '#16a34a' : '#4b5563'}"
+          fill="${isDone ? '#31a24c' : 'transparent'}"
+          stroke="${isDone ? '#31a24c' : '#4e4f50'}"
           stroke-width="1.5"
           style="transition:fill .25s,stroke .25s;"/>
         <path class="check-path" d="M5.5 10.5 L8.5 13.5 L14.5 7"
@@ -297,8 +297,8 @@ Hub.chores = {
 
     // Optimistic UI — instant visual
     if (circle) {
-      circle.setAttribute('fill',   nowDone ? '#16a34a' : 'transparent');
-      circle.setAttribute('stroke', nowDone ? '#16a34a' : '#4b5563');
+      circle.setAttribute('fill',   nowDone ? '#31a24c' : 'transparent');
+      circle.setAttribute('stroke', nowDone ? '#31a24c' : '#4e4f50');
     }
     if (path) path.style.strokeDashoffset = nowDone ? '0' : '12';
     if (card) {
@@ -324,7 +324,7 @@ Hub.chores = {
         var name = await this.askWhoDidIt();
         if (!name) {
           // Rollback
-          if (circle) { circle.setAttribute('fill','transparent'); circle.setAttribute('stroke','#4b5563'); }
+          if (circle) { circle.setAttribute('fill','transparent'); circle.setAttribute('stroke','#4e4f50'); }
           if (path)   path.style.strokeDashoffset = '12';
           if (card)   { card.style.opacity = '1'; card.classList.remove('chore-done'); }
           if (title)  { title.style.textDecoration = ''; title.style.color = ''; }
@@ -353,7 +353,7 @@ Hub.chores = {
       const pct    = total ? Math.round(done / total * 100) : 0;
       bar.style.transition = 'width .5s cubic-bezier(0.34,1.1,0.64,1)';
       bar.style.width = pct + '%';
-      bar.style.background = pct === 100 ? '#16a34a' : pct >= 60 ? '#f59e0b' : '#3b82f6';
+      bar.style.background = pct === 100 ? '#31a24c' : pct >= 60 ? '#f7b928' : '#2374e1';
     });
   },
 

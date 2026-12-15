@@ -79,11 +79,11 @@ Hub.ui = {
 
     // ── Per-severity theming ─────────────────────────────────────────────
     const THEME = {
-      Extreme:  { bar: '#dc2626', pill: '#dc2626', icon: '🚨' },
-      Severe:   { bar: '#ea580c', pill: '#ea580c', icon: '⚠️' },
-      Moderate: { bar: '#d97706', pill: '#d97706', icon: '🌦️' },
-      Minor:    { bar: '#2563eb', pill: '#2563eb', icon: 'ℹ️' },
-      Unknown:  { bar: '#4b5563', pill: '#4b5563', icon: '📢' },
+      Extreme:  { bar: '#e41e3f', pill: '#e41e3f', icon: '🚨' },
+      Severe:   { bar: '#f5793b', pill: '#f5793b', icon: '⚠️' },
+      Moderate: { bar: '#f7b928', pill: '#f7b928', icon: '🌦️' },
+      Minor:    { bar: '#2374e1', pill: '#2374e1', icon: 'ℹ️' },
+      Unknown:  { bar: '#65676b', pill: '#65676b', icon: '📢' },
     };
     const th = THEME[top.severity] || THEME.Unknown;
 
@@ -145,7 +145,7 @@ Hub.ui = {
       const summary = Hub.ai?.alertSummary?.(top) || top.headline || top.event || '';
       const sents   = summary.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
       aiText.innerHTML = sents.length > 1
-        ? Hub.utils.esc(sents[0]) + ' <span style="color:#9ca3af;">' + Hub.utils.esc(sents[1]) + '</span>'
+        ? Hub.utils.esc(sents[0]) + ' <span style="color:var(--text-2);">' + Hub.utils.esc(sents[1]) + '</span>'
         : Hub.utils.esc(summary);
     }
   },
@@ -171,10 +171,13 @@ Hub.ui = {
   /** Render a simple toast message */
   toast(msg, type) {
     const el = document.createElement('div');
-    el.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);z-index:100;padding:.75rem 1.5rem;border-radius:.5rem;font-weight:500;transition:opacity .3s;';
-    el.style.background = type === 'error' ? '#ef4444' : '#10b981';
-    el.style.color = '#fff';
-    el.textContent = msg;
+    // Meta-style snackbar: neutral bar, state shown by a leading dot rather than a colour flood
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    el.style.cssText = 'position:fixed;bottom:calc(var(--nav-h,64px) + 16px);left:50%;transform:translateX(-50%);z-index:9600;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:12px 16px;border-radius:8px;font:600 15px/1.3 var(--font);background:#323436;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:opacity .3s;';
+    const dot = document.createElement('span');
+    dot.style.cssText = 'flex:none;width:8px;height:8px;border-radius:50%;background:' + (type === 'error' ? 'var(--negative)' : type === 'info' ? 'var(--accent-text)' : 'var(--positive)');
+    el.appendChild(dot);
+    el.appendChild(document.createTextNode(String(msg)));
     document.body.appendChild(el);
     setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
   },
@@ -197,7 +200,9 @@ Hub.ui = {
       if (hour >= 12 && hour < 17) greeting = 'Good afternoon';
       else if (hour >= 17) greeting = 'Good evening';
       
-      el.textContent = `${greeting}, ${displayName}!`;
+      el.textContent = `${greeting}, ${displayName}`;
+      const hh = Hub.utils.$('homeHubTitle');
+      if (hh && window.HOME_HUB_CONFIG?.householdDisplayName) hh.textContent = window.HOME_HUB_CONFIG.householdDisplayName;
     } else {
       el.textContent = '';
     }
@@ -268,7 +273,7 @@ Hub.ui = {
 
   // ── Confetti burst ───────────────────────────────────────
   confettiBurst(x, y) {
-    const colors = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'];
+    const colors = ['#2374e1','#31a24c','#f7b928','#e41e3f','#a076f9','#ec4899'];
     for (let i = 0; i < 12; i++) {
       const dot = document.createElement('div');
       dot.className = 'confetti-dot';

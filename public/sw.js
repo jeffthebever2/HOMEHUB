@@ -6,8 +6,8 @@
 //   - Images: cache-first with 7-day TTL
 // ============================================================
 
-const CACHE_NAME  = 'homehub-v10';
-const CACHE_SHELL = 'homehub-shell-v10';
+const CACHE_NAME  = 'homehub-v11';
+const CACHE_SHELL = 'homehub-shell-v11';
 
 // Static app-shell assets to pre-cache on install
 const SHELL_URLS = [
@@ -15,6 +15,8 @@ const SHELL_URLS = [
   '/index.html',
   '/config.js',
   '/assets/tailwind.css',
+  '/assets/meta.css',
+  '/assets/tools.js',
   '/assets/utils.js',
   '/assets/supabase.js',
   '/assets/router.js',
