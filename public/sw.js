@@ -1,13 +1,14 @@
 // ============================================================
 // public/sw.js — HomeHub Service Worker
 // Strategy:
-//   - App shell (HTML, CSS, JS, fonts): cache-first with background revalidation
+//   - Pages, JS and CSS: network-first, saved copy only when offline
+//   - Other same-origin files (images, fonts): cache-first with background revalidation
 //   - /api/* and CDN fetches: network-first (no caching)
 //   - Images: cache-first with 7-day TTL
 // ============================================================
 
-const CACHE_NAME  = 'homehub-v13';
-const CACHE_SHELL = 'homehub-shell-v13';
+const CACHE_NAME  = 'homehub-v14';
+const CACHE_SHELL = 'homehub-shell-v14';
 
 // Static app-shell assets to pre-cache on install
 const SHELL_URLS = [
@@ -113,7 +114,26 @@ self.addEventListener('fetch', (evt) => {
     return;
   }
 
-  // Cache-first for same-origin static assets
+  // Pages, scripts and styles: network-first, so a new version shows up on
+  // the next load instead of an old saved copy. The saved copy is only used
+  // when the network is down.
+  const isCode = request.mode === 'navigate'
+              || /\.(?:html|js|mjs|css|webmanifest)$/.test(url.pathname)
+              || url.pathname === '/';
+  if (url.origin === location.origin && isCode) {
+    evt.respondWith(
+      fetch(request).then(resp => {
+        if (resp.ok) {
+          const clone = resp.clone();
+          caches.open(CACHE_SHELL).then(c => c.put(request, clone));
+        }
+        return resp;
+      }).catch(() => caches.match(request).then(c => c || caches.match('/index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for other same-origin static assets (images, fonts)
   if (url.origin === location.origin) {
     evt.respondWith(
       caches.match(request).then(cached => {
