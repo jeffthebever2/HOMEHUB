@@ -312,8 +312,8 @@ Hub.grocery = {
     root.id = 'groceryKeyboard';
     root.setAttribute('style', [
       'position:fixed;bottom:0;left:0;right:0;z-index:10000;',
-      'background:linear-gradient(160deg,#0f1a2e,#111c30);',
-      'border-top:1px solid rgba(255,255,255,.1);',
+      'background:var(--surface);',
+      'border-top:1px solid var(--divider);',
       'padding:8px 6px 16px;',
       'box-shadow:0 -12px 40px rgba(0,0,0,.7);',
       'user-select:none;-webkit-user-select:none;',
@@ -374,7 +374,7 @@ Hub.grocery = {
 
     var chipRow = '<div style="display:flex;gap:5px;overflow-x:auto;padding:0 2px 7px;scrollbar-width:none;">' +
       this._CHIPS.map(function(c) {
-        return '<button style="height:34px;padding:0 12px;background:var(--surface-2);color:var(--text-2);border:1px solid rgba(255,255,255,.08);' +
+        return '<button style="height:44px;padding:0 16px;background:var(--surface-2);color:var(--text-2);border:1px solid rgba(255,255,255,.08);' +
           'border-radius:999px;font-size:.78rem;white-space:nowrap;flex-shrink:0;cursor:pointer;"' +
           ' onmousedown="event.preventDefault();Hub.grocery._kbChip(\'' + Hub.utils.esc(c) + '\')"' +
           ' ontouchstart="event.preventDefault();Hub.grocery._kbChip(\'' + Hub.utils.esc(c) + '\')">' +
@@ -388,7 +388,7 @@ Hub.grocery = {
       '<button onmousedown="event.preventDefault();Hub.grocery._destroyKeyboard()"' +
       ' ontouchstart="event.preventDefault();Hub.grocery._destroyKeyboard()"' +
       ' style="background:var(--surface-2);color:var(--text-2);border:1px solid rgba(255,255,255,.1);' +
-      'border-radius:.5rem;padding:.4rem .85rem;font-size:.82rem;cursor:pointer;">Done</button>' +
+      'border-radius:.5rem;min-height:44px;padding:.4rem 1rem;font-size:.95rem;cursor:pointer;">Done</button>' +
     '</div>';
 
     var kbHtml = rows.map(function(row) {

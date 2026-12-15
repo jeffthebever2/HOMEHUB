@@ -126,3 +126,42 @@ html.has-astryx-shell .card {
 }
 .hub-diag.hidden { display: none; }
 .hub-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Touch rail (Dec 2026) ──────────────────────────────────
+   On the wall display the side navigation is always the slim icon
+   rail. Its arrow, or a tap on its empty space, opens the full menu
+   on top of the page with a dim layer behind it, so the page never
+   moves; a tap on the dim layer folds it again. */
+.hub-rail-scrim {
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(0,0,0,.42);
+  animation: hub-fade .18s ease-out;
+  touch-action: none;
+}
+.hub-rail-menu {
+  position: fixed; inset: 0 auto 0 0; z-index: 901; width: 272px; max-width: 86vw;
+  display: flex;
+  background: var(--color-background-body);
+  border-right: 1px solid var(--color-border);
+  box-shadow: 8px 0 32px rgba(0,0,0,.35);
+  animation: hub-slide .22s cubic-bezier(.2,.8,.2,1);
+}
+.hub-rail-menu > .astryx-side-nav { width: 100% !important; height: 100%; }
+@keyframes hub-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hub-slide { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hub-rail-scrim, .hub-rail-menu { animation: none; } }
+
+/* Rail and menu rows sized for fingers. */
+.astryx-side-nav a, .astryx-side-nav button { min-height: 52px; }
+.astryx-side-nav a svg, .astryx-side-nav button svg { width: 22px !important; height: 22px !important; }
+.astryx-side-nav a { font-size: 16px; }
+html.has-astryx-shell .astryx-app-shell-sidenav { width: 64px; }
+
+/* Astryx controls at finger size (the wall display has no mouse). */
+html.has-astryx-shell .hub-main .astryx-button,
+html.has-astryx-shell .hub-main .astryx-tab {
+  min-height: 44px !important; height: auto !important;
+  min-width: 44px; padding-inline: 14px; font-size: 15px;
+}
+html.has-astryx-shell .hub-main .astryx-segmented-control-item { min-height: 40px !important; min-width: 44px; }
+html.has-astryx-shell .hub-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 32px; font-size: 16px; }
