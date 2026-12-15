@@ -293,7 +293,7 @@ Hub.weather = {
     const aggregate  = await this.fetchAggregate();
     const normalized = this.normalize(aggregate);
 
-    if (normalized?.current) {
+    if (normalized?.current && normalized.current.temp_f != null) {
       const fmtTime = (iso) => {
         if (!iso) return '--';
         try { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }); }
@@ -354,7 +354,7 @@ Hub.weather = {
       return;
     }
 
-    el.innerHTML = '<p class="text-yellow-400">Unable to load weather. Check settings or API keys.</p>';
+    el.innerHTML = '<p class="text-gray-400 text-sm">Weather isn\'t available right now.</p>';
   },
 
   // ── Full weather page ─────────────────────────────────────

@@ -1,6 +1,6 @@
 // HomeHub's Astryx layer. Loads Meta's Astryx design system (theme tokens,
 // fonts and components), wraps the app in an Astryx AppShell, and draws the
-// pages that have moved to Astryx components so far (Tools).
+// pages that have moved to Astryx components so far (Tools, Settings).
 import '@astryxdesign/theme-neutral/fonts.css';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
@@ -15,6 +15,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { Shell } from './Shell.jsx';
 // The Tools page loads in its own chunk so the shell paints first.
 const ToolsPage = lazy(() => import('./Tools.jsx').then(m => ({ default: m.ToolsPage })));
+const SettingsPage = lazy(() => import('./Settings.jsx').then(m => ({ default: m.SettingsPage })));
 
 // HomeHub keeps its own light/dark choice (Settings > Theme, stored by
 // tools.js on <html data-theme>). Feed that to Astryx so the two never fight.
@@ -47,12 +48,24 @@ function mount() {
     toolsPage.appendChild(toolsHost);
   }
 
+  // Same for Settings: app.js sees has-astryx-settings and hands loading and
+  // saving to the Astryx page through Hub.app.settingsValues / saveSettingsValues.
+  const settingsPage = document.getElementById('settingsPage');
+  let settingsHost = null;
+  if (settingsPage && window.Hub?.app?.saveSettingsValues) {
+    settingsPage.replaceChildren();
+    settingsHost = document.createElement('div');
+    settingsPage.appendChild(settingsHost);
+    document.documentElement.classList.add('has-astryx-settings');
+  }
+
   document.documentElement.classList.add('has-astryx-shell');
   createRoot(rootEl).render(
     <StrictMode>
       <HubTheme>
         <Shell appEl={appEl} />
         {toolsHost ? createPortal(<Suspense fallback={null}><ToolsPage /></Suspense>, toolsHost) : null}
+        {settingsHost ? createPortal(<Suspense fallback={null}><SettingsPage /></Suspense>, settingsHost) : null}
       </HubTheme>
     </StrictMode>
   );

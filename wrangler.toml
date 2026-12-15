@@ -9,7 +9,19 @@ compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
+# Cloudflare Access: the team domain and this app's audience tag. The
+# functions verify the Access token with these, so only people who passed
+# the "HomeHub - private" Access policy can read or change data.
+ACCESS_TEAM_DOMAIN = "jeffthebever.cloudflareaccess.com"
+ACCESS_AUD = "7f4b68180953571d6ec0717255d1e3a0e0e1a090ba1ef93f1f6acbbdf73d23bb"
+HOUSEHOLD_NAME = "Scott family"
 SUPABASE_URL = "https://cmaefwhqoykittrwiobw.supabase.co"
 HOMEHUB_TZ = "America/New_York"
 # Public anon key, the same one public/config.js ships to the browser.
 SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtYWVmd2hxb3lraXR0cndpb2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA1NjM1ODQsImV4cCI6MjA4NjEzOTU4NH0.rUub2PIr60w9InuA1zygE7l0OK6li_Un8WjpdcVg3ko"
+
+# HomeHub's data on the Cloudflare site (schema in d1/schema.sql).
+[[d1_databases]]
+binding = "DB"
+database_name = "homehub-d1"
+database_id = "982fda5b-d990-401b-b73c-2176c5b7c67d"

@@ -354,6 +354,13 @@ Hub.calendar = {
       return;
     }
 
+    // On the Cloudflare site there is no Google sign-in yet, so say so plainly
+    // instead of offering a Reconnect button that can't work.
+    if (window.HOME_HUB_CONFIG?.backend === 'd1') {
+      widget.innerHTML = '<div class="rounded-lg p-4 text-center"><p class="text-sm font-medium mb-1">Calendar</p><p class="text-xs text-gray-400">Your calendar isn\'t linked to this site yet.</p></div>';
+      return;
+    }
+
     widget.innerHTML = '<div class="animate-pulse text-gray-400 text-sm">Loading calendar...</div>';
 
     const events = await this.getUpcomingEvents(15); // Get more events for better organization

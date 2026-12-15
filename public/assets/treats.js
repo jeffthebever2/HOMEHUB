@@ -20,6 +20,7 @@ Hub.treats = {
     if (this._db) return true;
     const cfg = window.HOME_HUB_CONFIG?.firebase;
     if (!cfg?.apiKey) { console.warn('[Treats] Firebase config missing'); return false; }
+    if (typeof firebase === 'undefined') { console.warn('[Treats] Firebase did not load'); return false; }
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     this._db = firebase.database();
     return true;

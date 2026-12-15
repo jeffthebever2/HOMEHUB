@@ -480,7 +480,28 @@ Hub.app = {
     } catch (e) { el.innerHTML = '<div class="card"><p class="text-red-400">Unable to reach health endpoint</p></div>'; }
   },
 
+  /** Values the Settings page shows. The Astryx Settings page (ui/) reads this. */
+  settingsValues() {
+    const s   = Hub.state.settings || {};
+    const cfg = window.HOME_HUB_CONFIG || {};
+    return {
+      location_name:       s.location_name || cfg.defaultLocation?.name || '',
+      location_lat:        s.location_lat  ?? cfg.defaultLocation?.lat ?? '',
+      location_lon:        s.location_lon  ?? cfg.defaultLocation?.lon ?? '',
+      standby_timeout_min: s.standby_timeout_min || 10,
+      quiet_hours_start:   s.quiet_hours_start || '22:00',
+      quiet_hours_end:     s.quiet_hours_end   || '07:00',
+      selected_calendars:  s.selected_calendars || ['primary'],
+      isAdmin:             Hub.state.userRole === 'admin',
+    };
+  },
+
   _loadSettingsForm() {
+    // The Astryx Settings page loads its own values when it is mounted.
+    if (document.documentElement.classList.contains('has-astryx-settings')) {
+      window.dispatchEvent(new CustomEvent('hub:settings-open'));
+      return;
+    }
     const s   = Hub.state.settings || {};
     const cfg = window.HOME_HUB_CONFIG || {};
     Hub.utils.$('settingLocationName').value  = s.location_name     || cfg.defaultLocation?.name || '';
@@ -573,27 +594,40 @@ Hub.app = {
   },
 
   async _saveSettings() {
-    if (!Hub.state.user || !Hub.state.household_id) return;
-
     const selectedCalendars = [];
     document.querySelectorAll('.calendar-checkbox:checked').forEach(cb => selectedCalendars.push(cb.dataset.calendarId));
+    return this.saveSettingsValues({
+      location_name:       Hub.utils.$('settingLocationName')?.value ?? '',
+      location_lat:        Hub.utils.$('settingLat')?.value,
+      location_lon:        Hub.utils.$('settingLon')?.value,
+      standby_timeout_min: Hub.utils.$('settingIdleTimeout')?.value,
+      quiet_hours_start:   Hub.utils.$('settingQuietStart')?.value,
+      quiet_hours_end:     Hub.utils.$('settingQuietEnd')?.value,
+      selected_calendars:  selectedCalendars,
+    });
+  },
+
+  /** Save settings from plain values. Returns true when the database took them. */
+  async saveSettingsValues(v) {
+    if (!Hub.state.user || !Hub.state.household_id) return false;
 
     // Photo sources are hardcoded in config.js now — no settings to save.
     // Legacy DB columns are preserved (set to whatever's already in state)
     // so older rows don't get overwritten with null.
     const legacy = Hub.state.settings || {};
+    const selectedCalendars = Array.isArray(v.selected_calendars) ? v.selected_calendars.filter(Boolean) : [];
 
     const payload = {
-      location_name:              Hub.utils.$('settingLocationName').value.trim(),
-      location_lat:               parseFloat(Hub.utils.$('settingLat').value) || 40.029059,
-      location_lon:               parseFloat(Hub.utils.$('settingLon').value) || -82.863462,
-      standby_timeout_min:        parseInt(Hub.utils.$('settingIdleTimeout').value) || 10,
-      quiet_hours_start:          Hub.utils.$('settingQuietStart').value || '22:00',
-      quiet_hours_end:            Hub.utils.$('settingQuietEnd').value   || '07:00',
+      location_name:              String(v.location_name || '').trim(),
+      location_lat:               parseFloat(v.location_lat) || 40.029059,
+      location_lon:               parseFloat(v.location_lon) || -82.863462,
+      standby_timeout_min:        parseInt(v.standby_timeout_min) || 10,
+      quiet_hours_start:          v.quiet_hours_start || '22:00',
+      quiet_hours_end:            v.quiet_hours_end   || '07:00',
       immich_base_url:            legacy.immich_base_url || '',
       immich_api_key:             legacy.immich_api_key  || '',
       immich_album_id:            legacy.immich_album_id || '',
-      selected_calendars:         selectedCalendars.length > 0 ? selectedCalendars : ['primary'],
+      selected_calendars:         selectedCalendars.length > 0 ? selectedCalendars : (legacy.selected_calendars || ['primary']),
       photo_provider:             legacy.photo_provider  || 'mixed',
       imgur_album_id:             legacy.imgur_album_id  || ''
     };
@@ -605,11 +639,13 @@ Hub.app = {
       Hub.ai._cache      = null;
       Hub.calendar._cache = null;
       if (selectedCalendars.length > 0) localStorage.setItem('selected_calendars', JSON.stringify(selectedCalendars));
-      Hub.ui.toast('Settings saved!', 'success');
+      Hub.ui.toast('Settings saved', 'success');
       Hub.router.go('dashboard');
+      return true;
     } catch (e) {
       console.error('[Settings] Save error:', e.message);
       Hub.ui.toast('Saved locally (DB sync failed — will retry on next load)', 'error');
+      return false;
     }
   },
 

@@ -73,6 +73,9 @@ Hub.tools = (() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#1b1b1b');
     document.querySelectorAll('[data-theme-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === pref)));
   }
+  function getThemePref() {
+    try { return localStorage.getItem('hub.theme') || 'dark'; } catch { return 'dark'; }
+  }
   function setTheme(pref) {
     try { localStorage.setItem('hub.theme', pref); } catch { /* ignore */ }
     applyTheme();
@@ -578,7 +581,7 @@ Hub.tools = (() => {
 
   return {
     // public
-    render, renderDashboard, setTheme, applyTheme,
+    render, renderDashboard, setTheme, getThemePref, applyTheme,
     addTimer, cancelTimer, pauseTimer, addMinute, dismissAlarm, snooze, openTimerSheet,
     addNote, removeNote, loadNotes, openNoteComposer,
     removeCountdown, addCountdown, startTimer, pick, swToggle, swLap, swReset,

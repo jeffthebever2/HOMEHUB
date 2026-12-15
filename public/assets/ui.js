@@ -209,11 +209,19 @@ Hub.ui = {
   },
 
   // ── Touchscreen Mode ─────────────────────────────────────
-  applyTouchscreenMode() {
-    const larger    = document.getElementById('tsLargerUI')?.checked;
-    const noHover   = document.getElementById('tsDisableHover')?.checked;
-    const largeHits = document.getElementById('tsLargeHits')?.checked;
-    const reduceMot = document.getElementById('tsReduceMotion')?.checked;
+  getTouchscreenMode() {
+    try { return JSON.parse(localStorage.getItem('hub_ts_mode') || 'null') || {}; } catch (e) { return {}; }
+  },
+
+  /** With no argument, reads the Settings checkboxes; with an object, uses it. */
+  applyTouchscreenMode(opts) {
+    const o = opts && typeof opts === 'object' ? opts : {
+      larger:    document.getElementById('tsLargerUI')?.checked,
+      noHover:   document.getElementById('tsDisableHover')?.checked,
+      largeHits: document.getElementById('tsLargeHits')?.checked,
+      reduceMot: document.getElementById('tsReduceMotion')?.checked,
+    };
+    const larger = !!o.larger, noHover = !!o.noHover, largeHits = !!o.largeHits, reduceMot = !!o.reduceMot;
 
     document.body.classList.toggle('touchscreen-mode', !!(larger || noHover || largeHits));
     document.body.classList.toggle('reduce-motion', !!reduceMot);
@@ -230,7 +238,7 @@ Hub.ui = {
       if (document.getElementById('tsDisableHover')) document.getElementById('tsDisableHover').checked = !!saved.noHover;
       if (document.getElementById('tsLargeHits'))  document.getElementById('tsLargeHits').checked   = !!saved.largeHits;
       if (document.getElementById('tsReduceMotion')) document.getElementById('tsReduceMotion').checked = !!saved.reduceMot;
-      this.applyTouchscreenMode();
+      this.applyTouchscreenMode(saved);
     } catch (e) { /* ignore */ }
   },
 

@@ -266,7 +266,7 @@ Hub.photos = {
 
     el.classList.remove('hidden');
     el.innerHTML = 'Testing Cloudinary Connection...';
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
 
     try {
       const cfg = window.HOME_HUB_CONFIG?.cloudinary || {};
@@ -295,7 +295,7 @@ Hub.photos = {
     } catch (e) {
       el.innerHTML = `❌ Connection Failed!\n\nError: ${e.message}\n\nHint:\n1. Verify your network connection.\n2. Ensure your serverless functions are deployed.`;
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   },
 
@@ -306,7 +306,7 @@ Hub.photos = {
 
     el.classList.remove('hidden');
     el.innerHTML = 'Initializing Secure Cloudinary Diagnostics...';
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
 
     try {
       const cfg = window.HOME_HUB_CONFIG?.cloudinary || {};
@@ -363,7 +363,7 @@ Hub.photos = {
     } catch (e) {
       el.innerHTML += `\n❌ Diagnostic Error: ${e.message}\n\nHint:\n- Double check your cloudName.\n- Make sure the client browser is online.`;
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   }
 };

@@ -113,3 +113,16 @@ html.has-astryx-shell .card {
 .hub-laps { max-height: 160px; overflow: auto; }
 .hub-lap { padding-block: 6px; border-top: 1px solid var(--color-border); }
 .hub-noshrink { flex-shrink: 0; }
+
+/* Settings page */
+.hub-settings { max-width: 760px; }
+.hub-cal-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.hub-plain-list { margin: 0; padding-left: 1.25rem; display: grid; gap: .25rem; }
+.hub-diag {
+  margin: 0; padding: .625rem .75rem; max-height: 12rem; overflow: auto;
+  white-space: pre-wrap; font-family: var(--font-family-code, ui-monospace, monospace); font-size: .75rem;
+  color: var(--color-text-secondary); background: var(--color-neutral);
+  border: 1px solid var(--color-border); border-radius: var(--radius-element, 8px);
+}
+.hub-diag.hidden { display: none; }
+.hub-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
