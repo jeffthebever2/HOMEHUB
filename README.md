@@ -26,6 +26,18 @@ vercel --prod       # deploy
 | `CLOUDFLARE_AI_TOKEN` | ✅ | Cloudflare API token with "Workers AI" permission |
 | `TOMORROW_KEY` | optional | Tomorrow.io API key (Tier-2 weather enrichment) |
 | `VISUAL_CROSSING_KEY` | optional | Visual Crossing key (Tier-2 weather enrichment) |
+| `CLOUDINARY_API_KEY` | for Cloudinary photos | Cloudinary Admin API key |
+| `CLOUDINARY_API_SECRET` | for Cloudinary photos | Cloudinary Admin API secret |
+| `CLOUDINARY_CLOUD_NAME` | optional | Defaults to `divxoofka` |
+| `CLOUDINARY_TAG` | optional | Tag to pull photos from, defaults to `homehub` |
+| `VAPID_PUBLIC_KEY` | for push alerts | Web-push public key (must match `VAPID_PUBLIC` in `public/assets/notifications.js`) |
+| `VAPID_PRIVATE_KEY` | for push alerts | Web-push private key, never commit it |
+| `VAPID_SUBJECT` | optional | e.g. `mailto:you@example.com` |
+| `CRON_SECRET` | recommended | Any long random string. Vercel Cron sends it automatically; other callers of `/api/cron-chores-reset` get 401 |
+
+> **Secrets live in env vars, not in code.** Generate push keys with
+> `npx web-push generate-vapid-keys`. If a key was ever committed to this
+> (public) repo, rotate it: it stays readable in git history.
 
 Weather core (Open-Meteo, Weather.gov, RainViewer) is **free with no API key**.
 
@@ -84,11 +96,13 @@ Vercel (static + serverless)
     ├── weather-aggregate.js   ← tiered weather fetch
     ├── weather-alerts.js
     ├── weather-ai.js
+    ├── weather-ai-summary.js
     ├── health.js
-    ├── google-photos.js
+    ├── cloudinary-album.js    ← Cloudinary photos (env credentials)
     ├── immich-album.js
-    ├── supabase-check.js
-    ├── cron-chores-reset.js   ← Vercel Cron, fires 04:00+05:00 UTC
+    ├── push-notifications.js  ← subscribe / unsubscribe / send (members only)
+    ├── token-refresh.js
+    ├── cron-chores-reset.js   ← Vercel Cron, 05:00 UTC daily
     └── chores-reset-my-household.js
 ```
 
@@ -109,11 +123,21 @@ Vercel (static + serverless)
 
 ## Cron job
 
-`/api/cron-chores-reset` fires at `0 4,5 * * *` UTC.
-This covers both Eastern Standard Time (UTC-5 → 11 PM ET fires at 4 AM UTC) and
-Eastern Daylight Time (UTC-4 → midnight ET fires at 4 AM UTC). The handler is
-idempotent — it stamps `last_chore_reset_date` per household so only one of the
-two runs does real work each day.
+`/api/cron-chores-reset` fires at `0 5 * * *` UTC (see `vercel.json`): midnight
+Eastern in winter, 1 AM Eastern in summer. The handler is idempotent: it stamps
+`last_chore_reset_date` per household, so a repeat run the same day does nothing.
+Set `CRON_SECRET` so only Vercel Cron can trigger it.
+
+---
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the API handler tests in `tests/` with Node's built-in test runner
+(Node 18+). They mock `fetch`, so no network or Supabase is needed.
 
 ---
 

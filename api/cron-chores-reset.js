@@ -31,9 +31,27 @@
 //   Fix: status=neq.pending catches everything that isn't already pending.
 // ============================================================
 
+import { timingSafeEqual } from 'node:crypto';
+
+// Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` when the CRON_SECRET
+// env var is set. Without that check this public URL runs a service-role
+// write for every household whenever anyone hits it.
+export function isAuthorizedCron(req, secret = process.env.CRON_SECRET) {
+  if (!secret) return true; // not configured yet: keep the old behaviour
+  const got  = Buffer.from(String(req.headers?.authorization || ''));
+  const want = Buffer.from(`Bearer ${secret}`);
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!isAuthorizedCron(req)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  if (!process.env.CRON_SECRET) {
+    console.warn('[Cron] CRON_SECRET is not set; this endpoint is open to anyone. Set it in Vercel.');
   }
 
   const SB_URL = process.env.SUPABASE_URL;
