@@ -293,8 +293,11 @@ Hub.app = {
         const members = await Hub.db.loadMemberNames(Hub.state.household_id);
         Hub.state.members = members; // [{name, email, role}]
         // Keep config.js familyMembers in sync with DB names so old call sites still work
-        if (members.length && window.HOME_HUB_CONFIG) {
-          window.HOME_HUB_CONFIG.familyMembers = members.map(m => m.name).filter(Boolean);
+        // Only replace the family list when the database actually has names;
+        // members saved without a name used to leave the chore picker empty.
+        const named = members.map(m => m.name).filter(Boolean);
+        if (named.length && window.HOME_HUB_CONFIG) {
+          window.HOME_HUB_CONFIG.familyMembers = named;
         }
       } catch (e) {
         console.warn('[Auth] Member names load failed:', e.message);
@@ -355,6 +358,10 @@ Hub.app = {
 
   /** Called by router BEFORE switching away from a page */
   onPageLeave(page) {
+    // Close any pop-up sheet so it can't sit over the next page (or standby).
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => {
+      if (m.id === 'noteComposer' || m.dataset.closeOnNav !== 'false') m.classList.add('hidden');
+    });
     switch (page) {
       case 'admin':   Hub.control?.onLeave?.();        break;
       case 'standby': Hub.standby?.onLeave?.();        break;
@@ -735,34 +742,67 @@ Hub.app = {
     };
   },
 
+  // ── Idle → standby ─────────────────────────────────────────
+  // Idle is measured from the last real touch, key or mouse move, and checked
+  // on a slow tick, so a throttled or frozen setTimeout can't lose it.
+  _lastActivity: Date.now(),
+  _idleTick: null,
+  _wakeLock: null,
+
   _startIdleTimer() {
-    // Only bind activity listeners once — prevents stacking on re-login
     if (!this._idleListenersBound) {
       this._idleListenersBound = true;
-      const debouncedReset = this._debounce(() => this._resetIdleTimer(), APP_CONFIG.IDLE_DEBOUNCE_MS);
-      ['mousedown','mousemove','keypress','scroll','touchstart'].forEach(ev =>
-        window.addEventListener(ev, debouncedReset, { passive: true })
-      );
+      const mark = (e) => { if (e && e.isTrusted === false) return; this._lastActivity = Date.now(); };
+      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev =>
+        window.addEventListener(ev, mark, { passive: true, capture: true }));
+      // A mouse that only jitters a pixel or two (or a touch screen's fake
+      // mousemove) must not keep the screen awake forever.
+      let lx = null, ly = null;
+      window.addEventListener('mousemove', (e) => {
+        if (!e.isTrusted) return;
+        if (lx !== null && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) < 12) return;
+        lx = e.clientX; ly = e.clientY; mark(e);
+      }, { passive: true, capture: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        this._keepScreenOn();
+        this._checkIdle();
+      });
     }
-    this._resetIdleTimer();
+    this._lastActivity = Date.now();
+    clearInterval(this._idleTick);
+    this._idleTick = setInterval(() => this._checkIdle(), 5000);
+    this._keepScreenOn();
   },
 
-  _resetIdleTimer() {
-    if (this._idleTimer) clearTimeout(this._idleTimer);
-    if (Hub.router?.current === 'standby') return;
+  _idleTimeoutMs() {
+    const s = Hub.state?.settings || {};
+    const normal = (Number(s.standby_timeout_min) || 10) * 60 * 1000;
+    // During quiet hours, dim within 2 minutes regardless of the setting.
+    const quiet = Hub.standby?._isQuietHours?.() || false;
+    return quiet ? Math.min(normal, 2 * 60 * 1000) : normal;
+  },
+
+  _checkIdle() {
+    if (document.hidden) return;
     if (!Hub.state?.user) return;
+    if (Hub.router?.current === 'standby') return;
+    if (Date.now() - this._lastActivity >= this._idleTimeoutMs()) Hub.router.go('standby');
+  },
 
-    const s = Hub.state.settings || {};
-    const normalTimeout = ((s.standby_timeout_min) || 10) * 60 * 1000;
+  // Kept for callers (page changes): counts as activity.
+  _resetIdleTimer() { this._lastActivity = Date.now(); },
 
-    // During quiet hours: use 2-minute idle timeout regardless of setting
-    // so the screen dims quickly at night without user interaction
-    const isQuiet = Hub.standby?._isQuietHours?.() || false;
-    const timeout = isQuiet ? Math.min(normalTimeout, 2 * 60 * 1000) : normalTimeout;
-
-    this._idleTimer = setTimeout(() => {
-      if (Hub.router.current !== 'standby' && Hub.state.user) Hub.router.go('standby');
-    }, timeout);
+  // Hold a screen wake lock while HomeHub is visible, so the tablet's own
+  // screen timeout doesn't turn the display off before standby can start.
+  async _keepScreenOn() {
+    if (!('wakeLock' in navigator) || document.hidden) return;
+    if (this._wakeLock && !this._wakeLock.released) return;
+    try {
+      this._wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {
+      console.warn('[Idle] Screen wake lock not available:', e.message);
+    }
   },
 
   /**

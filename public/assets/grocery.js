@@ -225,6 +225,8 @@ Hub.grocery = {
     var text  = (input && input.value || '').trim();
     if (!text) { Hub.ui && Hub.ui.toast && Hub.ui.toast('Enter an item first', 'error'); return; }
     if (input) input.value = '';
+    // Typing with a keyboard: stay in the box so the next item can follow.
+    var keepTyping = input && document.activeElement === input;
 
     var requesterEl = document.getElementById('groceryRequester');
     var requester = requesterEl ? requesterEl.value : '';
@@ -247,6 +249,7 @@ Hub.grocery = {
       this._saveLocal();
       this.render();
     }
+    if (keepTyping) { var again = document.getElementById('groceryInput'); if (again) again.focus(); }
   },
 
   async toggle(id) {

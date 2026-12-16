@@ -131,29 +131,28 @@ Hub.chores = {
   /** Ask who completed the chore — returns a Promise<string|null> */
   askWhoDidIt() {
     var self = this;
+    var names = (self.familyMembers || []).filter(Boolean);
+    if (names.length === 1) return Promise.resolve(names[0]);
+    if (!names.length) return Promise.resolve(Hub.state?.user?.name || Hub.state?.user?.email?.split('@')[0] || 'Someone');
     return new Promise(function (resolve) {
       var modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4';
-
+      modal.className = 'modal-overlay who-sheet';
       var cleanup = function (value) { modal.remove(); resolve(value); };
-
       modal.innerHTML =
-        '<div class="bg-gray-800 rounded-xl p-8 max-w-md w-full shadow-2xl border border-gray-700">' +
-          '<h3 class="text-2xl font-bold mb-6 text-center">Who did this chore?</h3>' +
-          '<div class="space-y-3" id="_whoButtons"></div>' +
-          '<button id="_whoCancel" class="w-full mt-4 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-semibold transition-colors">Cancel</button>' +
+        '<div class="card max-w-md w-full" role="dialog" aria-labelledby="_whoTitle">' +
+          '<div class="card-title"><h2 id="_whoTitle">Who did it?</h2></div>' +
+          '<div class="who-grid" id="_whoButtons"></div>' +
+          '<button id="_whoCancel" class="btn btn-secondary w-full" style="margin-top:12px">Cancel</button>' +
         '</div>';
       document.body.appendChild(modal);
-
       var container = modal.querySelector('#_whoButtons');
-      self.familyMembers.forEach(function (name) {
+      names.forEach(function (name) {
         var btn = document.createElement('button');
-        btn.className = 'w-full px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg';
+        btn.className = 'who-btn';
         btn.textContent = name;
         btn.addEventListener('click', function () { cleanup(name); });
         container.appendChild(btn);
       });
-
       modal.querySelector('#_whoCancel').addEventListener('click', function () { cleanup(null); });
       modal.addEventListener('click', function (e) { if (e.target === modal) cleanup(null); });
     });
@@ -223,8 +222,7 @@ Hub.chores = {
     // SVG animated checkmark: 18×18 viewBox, path draws in on completion
     var checkSvg = `
       <svg class="chore-check-svg" viewBox="0 0 20 20" width="22" height="22"
-           onclick="Hub.chores.toggleChore('${c.id}', ${isDone ? 'false' : 'true'}, this)"
-           style="cursor:pointer;flex-shrink:0;margin-top:2px;">
+           aria-hidden="true" style="flex-shrink:0;margin-top:2px;">
         <circle cx="10" cy="10" r="9"
           fill="${isDone ? '#31a24c' : 'transparent'}"
           stroke="${isDone ? '#31a24c' : '#4e4f50'}"
@@ -248,7 +246,10 @@ Hub.chores = {
     return `<div class="card chore-card${isDone ? ' chore-done' : ''}" data-chore-id="${c.id}"
         style="transition:opacity .3s,background .3s;${isDone ? 'opacity:.65;' : ''}">
       <div class="flex items-start justify-between gap-4">
-        <div class="flex items-start gap-3 flex-1 min-w-0">
+        <div class="chore-hit flex items-start gap-3 flex-1 min-w-0" role="button" tabindex="0"
+             aria-pressed="${isDone}" aria-label="${isDone ? 'Mark not done' : 'Mark done'}: ${Hub.utils.esc(c.title)}"
+             onclick="Hub.chores.toggleChore('${c.id}', ${isDone ? 'false' : 'true'}, this.querySelector('svg'))"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
           ${checkSvg}
           <div class="flex-1 min-w-0">
             <h3 class="${titleClass}" style="${strikeStyle}">${Hub.utils.esc(c.title)}</h3>

@@ -7,8 +7,8 @@
 //   - Images: cache-first with 7-day TTL
 // ============================================================
 
-const CACHE_NAME  = 'homehub-v20';
-const CACHE_SHELL = 'homehub-shell-v20';
+const CACHE_NAME  = 'homehub-v21';
+const CACHE_SHELL = 'homehub-shell-v21';
 
 // Static app-shell assets to pre-cache on install
 const SHELL_URLS = [

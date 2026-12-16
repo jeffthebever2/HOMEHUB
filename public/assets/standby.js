@@ -83,7 +83,8 @@ Hub.standby = {
       this._handleTap(e);
     };
 
-    const content = Hub.utils.$('standbyContent');
+    // Listen on the whole standby screen, photo included, so a tap anywhere wakes it.
+    const content = Hub.utils.$('standbyPage') || Hub.utils.$('standbyContent');
     if (content) {
       content.addEventListener('touchstart', this._wakeTouch, { passive: true });
       content.addEventListener('click', this._wakeClick);
@@ -103,7 +104,7 @@ Hub.standby = {
     this._peekTimer     = null;
 
     // Remove tap listeners
-    const content = Hub.utils.$('standbyContent');
+    const content = Hub.utils.$('standbyPage') || Hub.utils.$('standbyContent');
     if (content) {
       if (this._wakeTouch) content.removeEventListener('touchstart', this._wakeTouch);
       if (this._wakeClick) content.removeEventListener('click', this._wakeClick);
@@ -245,7 +246,12 @@ Hub.standby = {
       return;
     }
 
-    // Not quiet, or already peeking → wake the dashboard
+    // Not quiet, or already peeking → wake the dashboard.
+    // Swallow the click that follows the waking touch, so it doesn't land on
+    // whatever button sits under the finger on the dashboard.
+    const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener('click', swallow, true);
+    setTimeout(() => document.removeEventListener('click', swallow, true), 600);
     this._clearPeekTimer();
     this.stop();
     Hub.router.go('dashboard');
