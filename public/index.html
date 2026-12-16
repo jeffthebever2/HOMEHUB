@@ -181,7 +181,12 @@
         <aside class="dash-rail" aria-label="Today">
           <section class="today">
             <div class="today-top">
-              <p id="homeHubTitle" class="hub-household">Home</p>
+              <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                <button id="homeHubLogo" type="button" aria-label="HomeHub logo" style="flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;padding:3px;background:transparent;cursor:pointer;touch-action:manipulation;">
+                  <img src="/favicon.svg" alt="" width="28" height="28" draggable="false">
+                </button>
+                <p id="homeHubTitle" class="hub-household">Home</p>
+              </div>
               <div class="today-actions">
                 <button onclick="Hub.router.go('standby')" class="icon-btn" title="Standby" aria-label="Start standby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
                 <button id="btnSignOut" class="icon-btn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
@@ -727,19 +732,6 @@
             <div><h2 class="text-lg font-bold">System</h2><p class="text-gray-500 text-xs">Legal, account, and admin access</p></div>
           </div>
 
-          <!-- Admin access card -->
-          <div id="settingsAdminCard" class="card" style="box-shadow:inset 0 0 0 1px rgba(228,30,63,.35);">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <h3 class="font-bold">Admin Panel</h3>
-                <p class="text-gray-400 text-sm mt-0.5">Household management, chore controls, debug tools</p>
-              </div>
-              <div id="settingsAdminBtn" class="flex-shrink-0">
-                <span class="text-gray-500 text-sm">Checking…</span>
-              </div>
-            </div>
-          </div>
-
           <!-- Legal -->
           <div class="card space-y-3">
             <p class="text-sm font-semibold text-gray-300">Privacy & Legal</p>
@@ -1043,7 +1035,7 @@
   <script src="assets/calendar.js"></script>
   <script src="assets/treats.js"></script>
   <script src="assets/chores.js"></script>
-  <script src="assets/control.js"></script>
+  <script src="assets/control.js?v=kiosk-maintenance-1"></script>
   <script src="assets/siteControl.js"></script>
   <script src="assets/grocery.js"></script>
   <script src="assets/standby.js"></script>
