@@ -326,11 +326,11 @@ Hub.weather = {
           <div class="wx-now">
             ${this.svgIcon(n.current.weather_code, 34)}
             <span class="wx-temp">${n.current.temp_f}°</span>
-            <span class="wx-desc"><span>${esc(n.current.condition)}</span><span class="wx-sub">Feels like ${n.current.feels_like_f}°</span></span>
+            <span class="wx-desc"><span>${esc(n.current.condition)}</span><span class="wx-sub">${rain ? `${rain}% ${hi != null && hi <= 36 ? 'snow' : 'rain'}` : 'Dry'} · feels ${n.current.feels_like_f}°</span></span>
           </div>
           <div class="wx-day">
-            <span>${hi ?? '--'}° <span class="wx-lo">/ ${lo ?? '--'}°</span></span>
-            <span class="wx-sub">${rain ? `${rain}% ${hi != null && hi <= 36 ? 'snow' : 'rain'}` : 'Dry'} · Forecast ›</span>
+            <span>${hi ?? '--'}°</span>
+            <span class="wx-lo">${lo ?? '--'}°</span>
           </div>
         </div>
         ${hours ? `<ul class="wx-hours" aria-label="Next hours">${hours}</ul>` : ''}`;

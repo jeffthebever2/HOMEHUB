@@ -1,0 +1,612 @@
+/* ══════════════════════════════════════════════════════════════
+   HomeHub · Apple layer (Dec 2026)
+   Follows DESIGN.md in the repo root: parchment/white and black
+   tiles, SF Pro (Inter where SF isn't installed), one Action Blue,
+   pill buttons that press to 95%, 18px utility cards with a
+   hairline and no shadow.
+   Floating chrome (icon rail, weather strip, sheets, chips, the
+   standby overlay) is Liquid Glass: blurred, saturated, lit at
+   the rim, and refracted at its edges where Chromium allows.
+   Loaded last, so it wins over meta.css and the Astryx tokens.
+   ══════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: "HubInter";
+  src: url("/fonts/inter-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Tokens ───────────────────────────────────────────────────── */
+:root {
+  --apple-font: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "HubInter", system-ui, sans-serif;
+  --apple-display: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "HubInter", system-ui, sans-serif;
+  --apple-ease: cubic-bezier(.2, .8, .2, 1);
+  --apple-spring: cubic-bezier(.34, 1.3, .64, 1);
+}
+
+/* Light: parchment canvas, white cards, near-black ink */
+html[data-theme="light"],
+[data-astryx-theme][data-theme="light"] {
+  color-scheme: light;
+  --color-background-body: #f5f5f7;
+  --color-background-card: #ffffff;
+  --color-background-surface: #ffffff;
+  --color-background-muted: #f5f5f7;
+  --color-background-popover: #ffffff;
+  --color-neutral: #ededf0;
+  --color-border: rgba(0, 0, 0, .08);
+  --color-border-emphasized: rgba(0, 0, 0, .14);
+  --color-border-control: rgba(0, 0, 0, .14);
+  --color-overlay-hover: rgba(0, 0, 0, .04);
+  --color-overlay-pressed: rgba(0, 0, 0, .08);
+  --color-overlay: rgba(0, 0, 0, .32);
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #6e6e73;
+  --color-text-disabled: #a1a1a6;
+  --color-text-accent: #0066cc;
+  --color-icon-primary: #1d1d1f;
+  --color-icon-secondary: #6e6e73;
+  --color-accent: #0066cc;
+  --color-accent-muted: rgba(0, 102, 204, .10);
+  --color-on-accent: #ffffff;
+  --color-success: #34c759;  --color-text-success: #1d7d36;
+  --color-warning: #ff9f0a;  --color-text-warning: #a35200;
+  --color-error:   #ff3b30;  --color-text-error:   #d70015;
+  --color-info:    #0066cc;
+
+  --tile-ink: #272729;            /* the dark tile in the light rhythm */
+  --chip: rgba(210, 210, 215, .64);
+  --focus: #0071e3;
+
+  /* Liquid Glass, light */
+  --lg-tint: rgba(255, 255, 255, .55);
+  --lg-tint-strong: rgba(255, 255, 255, .78);
+  --lg-rim-a: rgba(255, 255, 255, .95);
+  --lg-rim-b: rgba(255, 255, 255, .25);
+  --lg-edge: rgba(0, 0, 0, .06);
+  --lg-lift: 0 10px 30px rgba(0, 0, 0, .10), 0 1px 3px rgba(0, 0, 0, .06);
+}
+
+/* Dark: black canvas, graphite cards, white ink, Sky Link Blue */
+html[data-theme="dark"],
+[data-astryx-theme][data-theme="dark"] {
+  color-scheme: dark;
+  --color-background-body: #000000;
+  --color-background-card: #1c1c1e;
+  --color-background-surface: #1c1c1e;
+  --color-background-muted: #111112;
+  --color-background-popover: #1c1c1e;
+  --color-neutral: #2c2c2e;
+  --color-border: rgba(255, 255, 255, .09);
+  --color-border-emphasized: rgba(255, 255, 255, .16);
+  --color-border-control: rgba(255, 255, 255, .16);
+  --color-overlay-hover: rgba(255, 255, 255, .06);
+  --color-overlay-pressed: rgba(255, 255, 255, .12);
+  --color-overlay: rgba(0, 0, 0, .5);
+  --color-text-primary: #f5f5f7;
+  --color-text-secondary: #a1a1a6;
+  --color-text-disabled: #6e6e73;
+  --color-text-accent: #2997ff;
+  --color-icon-primary: #f5f5f7;
+  --color-icon-secondary: #a1a1a6;
+  --color-accent: #0071e3;
+  --color-accent-muted: rgba(41, 151, 255, .16);
+  --color-on-accent: #ffffff;
+  --color-success: #30d158;  --color-text-success: #30d158;
+  --color-warning: #ff9f0a;  --color-text-warning: #ffb340;
+  --color-error:   #ff453a;  --color-text-error:   #ff6961;
+  --color-info:    #2997ff;
+
+  --tile-ink: #272729;
+  --chip: rgba(255, 255, 255, .12);
+  --focus: #2997ff;
+
+  /* Liquid Glass, dark */
+  --lg-tint: rgba(44, 44, 48, .42);
+  --lg-tint-strong: rgba(36, 36, 40, .72);
+  --lg-rim-a: rgba(255, 255, 255, .34);
+  --lg-rim-b: rgba(255, 255, 255, .04);
+  --lg-edge: rgba(255, 255, 255, .06);
+  --lg-lift: 0 12px 34px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .3);
+}
+
+/* Shared shape and type tokens, both schemes */
+html, [data-astryx-theme] {
+  --radius-inner: 8px;
+  --radius-element: 11px;
+  --radius-container: 18px;
+  --radius-full: 9999px;
+  --font-family-body: var(--apple-font);
+  --font-family-heading: var(--apple-display);
+}
+html {
+  --r-sm: 8px;
+  --r-md: 11px;
+  --r-lg: 18px;
+  --r-pill: 9999px;
+  --font: var(--apple-font);
+  --ease: var(--apple-ease);
+  --shadow-1: none;
+  --accent-soft: var(--color-accent-muted);
+  --accent-hover: color-mix(in srgb, var(--color-accent) 88%, #000);
+}
+
+/* ── Type ─────────────────────────────────────────────────────── */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body {
+  font-family: var(--apple-font);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -.022em;
+  font-feature-settings: "cv11", "ss03";   /* Inter: single-storey a off, straight-sided digits */
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+}
+h1, h2, h3, .hub-clock, .standby-clock, #standbyClock, .big-num, .wxp-temp, .wx-temp {
+  font-family: var(--apple-display);
+}
+h1, h2, h3, h4 { font-weight: 600; }
+.page-head h1, .page header h1.text-3xl, .page header h1.text-4xl, .page h1 {
+  font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -.022em;
+}
+.page-head p { font-size: 17px; color: var(--text-2); }
+.card-title h2, h2.card-title, h3.card-title, .hub-card-title {
+  font-size: 19px; line-height: 1.24; font-weight: 600; letter-spacing: -.02em;
+}
+.meta, .empty, .li-sub, .cal-time, .wx-sub, .note .note-meta { letter-spacing: -.01em; }
+.font-bold, .font-extrabold { font-weight: 600 !important; }  /* 600 is the headline weight; 700 is rare */
+:is(button, input, select, textarea) { font-family: inherit; letter-spacing: inherit; }
+::selection { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+
+/* ── Cards: store utility cards ──────────────────────────────── */
+.card,
+html.has-astryx-shell .card {
+  background: var(--color-background-card);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: none;
+  padding: 24px;
+}
+.card-title { margin-bottom: 12px; }
+.card-link {
+  color: var(--color-text-accent); font-weight: 400; font-size: 17px;
+  border-radius: 9999px;
+}
+.list-group, .chore-group { border-radius: 18px; border-color: var(--color-border); }
+
+/* ── Buttons: blue pills, press to 95% ───────────────────────── */
+.btn {
+  height: 44px; min-height: 44px; padding: 0 22px;
+  border-radius: 9999px;
+  font: 400 17px/1 var(--apple-font); letter-spacing: -.022em;
+  transition: transform .14s var(--apple-ease), background-color .14s var(--apple-ease), opacity .14s;
+}
+.btn-lg { height: 52px; padding: 0 28px; font-size: 18px; font-weight: 400; }
+.btn-primary { background: var(--color-accent); color: #fff; }
+.btn-secondary { background: var(--color-neutral); color: var(--color-text-accent); }
+.btn-soft { background: var(--color-accent-muted); color: var(--color-text-accent); }
+.btn-ghost { background: transparent; color: var(--color-text-accent); }
+.btn:active, .who-btn:active, .quick:active, .icon-btn:active, .chip:active,
+.settings-pill:active, .admin-tab:active, .cal-more:active, .card-link:active {
+  transform: scale(.95);
+}
+:is(.btn, .icon-btn, .quick, .chip, .card-link, .who-btn, .settings-pill, .admin-tab, .li, .dash-chore, a, button):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+#app button.bg-blue-500, #app button.bg-blue-600 { border-radius: 9999px; }
+
+/* Utility rects (compact, 8px) for dense admin controls */
+.settings-pill, .admin-tab { height: 44px; border-radius: 9999px; font-weight: 400; font-size: 15px; }
+.settings-pill.active, .admin-tab-active { background: var(--color-text-primary); color: var(--color-background-card); }
+
+/* Chips: configurator option chips */
+.chip { border-radius: 9999px; min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 400; }
+
+/* Inputs: search-input pills */
+.input, #app input[type="text"], #app input[type="search"], #app input[type="number"],
+#app input[type="email"], #app input[type="url"], #app input[type="time"], #app input[type="date"], #app select {
+  min-height: 44px; border-radius: 9999px; padding-inline: 20px;
+  background: var(--color-background-card); color: var(--color-text-primary);
+  border: 1px solid var(--color-border-control);
+  font: 400 17px var(--apple-font); letter-spacing: -.022em;
+}
+#app textarea, textarea.input { border-radius: 14px; padding: 12px 16px; border: 1px solid var(--color-border-control); background: var(--color-background-card); }
+.input:focus, #app input:focus, #app select:focus, #app textarea:focus {
+  outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent;
+}
+
+/* Toggles in Apple green */
+.settings-toggle-input:checked + .settings-toggle-track { background: var(--color-success); }
+.settings-toggle-track { width: 51px; height: 31px; border-radius: 16px; }
+.settings-toggle-track::after { width: 27px; height: 27px; top: 2px; left: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); }
+.settings-toggle-input:checked + .settings-toggle-track::after { transform: translateX(20px); }
+
+/* Lists */
+.li { min-height: 56px; }
+.li-title { font-size: 17px; font-weight: 400; }
+.li-check { border-width: 1.5px; border-color: color-mix(in srgb, var(--color-text-secondary) 70%, transparent); }
+.li.is-done .li-check { background: var(--color-success); border-color: var(--color-success); }
+.progress-bar { border-radius: 9999px; }
+
+/* ══════════════════════════════════════════════════════════════
+   LIQUID GLASS
+   One material, used only for chrome that floats: the rail, the
+   menu, the weather strip, sheets, chips and standby panels.
+   The rim is a lit gradient border (bright top-left falling to a
+   faint bottom), the body is a blurred, saturated tint, and in
+   Chromium the edges bend what's behind them (see #lg-refract).
+   ══════════════════════════════════════════════════════════════ */
+.lg,
+html.has-astryx-shell .astryx-app-shell-sidenav > .astryx-side-nav,
+.hub-rail-menu,
+.today-weather,
+.modal-overlay > .card,
+.who-sheet > .card,
+.timer-row,
+.standby-panel, .glass-panel {
+  --_tint: var(--lg-tint);
+  background:
+    linear-gradient(var(--_tint), var(--_tint)) padding-box,
+    linear-gradient(155deg, var(--lg-rim-a) 0%, var(--lg-rim-b) 38%, var(--lg-rim-b) 62%, color-mix(in srgb, var(--lg-rim-a) 55%, transparent) 100%) border-box;
+  border: 1px solid transparent;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--lg-rim-a) 60%, transparent),
+    inset 0 -1px 0 var(--lg-edge),
+    inset 0 0 0 .5px var(--lg-edge),
+    var(--lg-lift);
+}
+/* Chromium bends the backdrop at the edges like a lens. */
+html.lg-refract :is(.lg,
+  html.has-astryx-shell .astryx-app-shell-sidenav > .astryx-side-nav,
+  .hub-rail-menu, .modal-overlay > .card, .who-sheet > .card, .standby-panel, .glass-panel) {
+  -webkit-backdrop-filter: url(#lg-refract) blur(14px) saturate(180%);
+  backdrop-filter: url(#lg-refract) blur(14px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --lg-tint: var(--lg-tint-strong); }
+}
+
+/* Sheets: glass over a light scrim, spring in */
+.modal-overlay { background: var(--color-overlay); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.modal-overlay > .card, .who-sheet > .card {
+  --_tint: var(--lg-tint-strong);
+  border-radius: 28px; padding: 28px;
+  animation: lg-sheet .34s var(--apple-spring);
+}
+@keyframes lg-sheet { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-overlay > .card, .who-sheet > .card { animation: none; } }
+.who-btn { border-radius: 9999px; min-height: 64px; font-weight: 600; font-size: 19px; background: var(--chip); }
+.who-btn:active { background: var(--color-accent); color: #fff; }
+
+/* Icon buttons: translucent circular chips (44px) */
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--chip); color: var(--color-text-primary);
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+}
+.icon-btn svg { width: 21px; height: 21px; }
+
+/* ── The icon rail: a floating glass capsule ───────────────────── */
+html.has-astryx-shell .astryx-app-shell-sidenav {
+  width: 88px !important;
+  padding: 12px 0 12px 12px;
+  background: transparent !important;
+  border: 0 !important;
+}
+html.has-astryx-shell .astryx-app-shell-sidenav > .astryx-side-nav {
+  width: 64px !important; height: 100%;
+  border-radius: 32px;
+  overflow: hidden;
+}
+html.has-astryx-shell .astryx-app-shell-sidenav .astryx-side-nav > div { background: transparent !important; }
+html.has-astryx-shell .astryx-app-shell-sidenav :is(.astryx-side-nav-item, .astryx-side-nav-heading) {
+  width: 48px !important; min-height: 48px !important; margin-inline: auto;
+  border-radius: 9999px !important; justify-content: center;
+  color: var(--color-text-secondary);
+  transition: background-color .16s var(--apple-ease), transform .14s var(--apple-ease), color .16s;
+}
+html.has-astryx-shell .astryx-app-shell-sidenav .astryx-side-nav-section > div:last-child { display: grid; gap: 4px; }
+html.has-astryx-shell .astryx-app-shell-sidenav .astryx-side-nav-item:active { transform: scale(.92); }
+.astryx-side-nav-item[aria-current="page"],
+.astryx-side-nav-item[aria-current="true"],
+.astryx-side-nav-item[data-active="true"] {
+  background: var(--color-accent) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+.astryx-side-nav-item[aria-current] svg, .astryx-side-nav-item[data-active="true"] svg { color: #fff; }
+.astryx-nav-icon { background: transparent !important; }
+.astryx-app-shell, .astryx-layout-panel { background: var(--color-background-body) !important; }
+html.has-astryx-shell .astryx-app-shell-sidenav.astryx-layout-panel { background: transparent !important; }
+
+/* The opened menu: a tall glass sheet beside the rail */
+.hub-rail-menu {
+  --_tint: var(--lg-tint-strong);
+  inset: 12px auto 12px 12px; width: 288px; border-radius: 28px; overflow: hidden;
+}
+.hub-rail-menu > .astryx-side-nav { background: transparent !important; }
+.hub-rail-menu .astryx-side-nav > div { background: transparent !important; }
+.hub-rail-menu .astryx-side-nav-item { border-radius: 14px !important; margin-inline: 8px; }
+.hub-rail-scrim { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ══════════════════════════════════════════════════════════════
+   HOME — one screen, no scroll on a landscape tablet.
+   Left: the Today tile (dark in light mode: the tile rhythm).
+   Right: two columns that share the height; long lists scroll
+   inside their own card, the page never does.
+   ══════════════════════════════════════════════════════════════ */
+.dash { gap: 16px; padding: 16px; max-width: none; }
+.dash-main { gap: 16px; }
+.dash-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dash-col > .card { margin: 0; }
+.dash .card { padding: 20px 22px; }
+.dash .card-title { margin-bottom: 8px; }
+
+/* Today tile */
+.today {
+  background: var(--tile-ink);
+  color: #f5f5f7;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: none;
+  padding: 24px;
+  display: flex; flex-direction: column;
+  --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
+  --surface-2: rgba(255, 255, 255, .08); --press: rgba(255, 255, 255, .14); --divider: rgba(255, 255, 255, .1);
+  --color-text-primary: #f5f5f7; --color-text-secondary: #a1a1a6;
+  --accent-text: #2997ff; --color-text-accent: #2997ff; --positive-text: #30d158;
+  --chip: rgba(255, 255, 255, .12);
+  --lg-tint: rgba(255, 255, 255, .07);
+  --lg-rim-a: rgba(255, 255, 255, .30);
+  --lg-rim-b: rgba(255, 255, 255, .03);
+  --lg-edge: rgba(255, 255, 255, .05);
+  --lg-lift: 0 8px 24px rgba(0, 0, 0, .28);
+}
+html[data-theme="dark"] .today { background: #1c1c1e; border-color: rgba(255, 255, 255, .08); }
+.today .hub-household { color: #a1a1a6; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.today .hub-clock {
+  font-family: var(--apple-display);
+  font-size: clamp(64px, 7.2vw, 104px); line-height: .92;
+  font-weight: 600; letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 10px; color: #fff;
+}
+.today .hub-clock small { font-size: .24em; font-weight: 600; letter-spacing: 0; color: #a1a1a6; margin-left: .3em; }
+.today .hub-date { font-size: 21px; font-weight: 600; letter-spacing: -.01em; margin-top: 10px; color: #f5f5f7; }
+.today .hub-greeting { font-size: 17px; color: #a1a1a6; }
+.today .icon-btn { color: #f5f5f7; }
+
+.next-up {
+  margin-top: 18px; padding: 12px 16px;
+  border-radius: 16px; border: 0;
+  background: rgba(255, 255, 255, .07);
+  box-shadow: inset 3px 0 0 var(--accent-text);
+}
+.next-up.is-now { box-shadow: inset 3px 0 0 var(--positive-text); }
+.next-label { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.next-title { font-size: 21px; font-weight: 600; letter-spacing: -.015em; color: #fff; }
+.next-when { font-size: 15px; color: #a1a1a6; }
+
+/* Weather strip: a slim glass bar inside the tile */
+.today-weather {
+  margin: 16px 0 0 !important; padding: 10px 14px !important;
+  border-radius: 18px !important;
+  transition: transform .14s var(--apple-ease);
+}
+.today-weather:active { transform: scale(.98); background-color: transparent; }
+.wx-temp { font-size: 34px; font-weight: 600; letter-spacing: -.03em; }
+.wx-desc { font-size: 15px; font-weight: 600; }
+.wx-sub { font-size: 13px; font-weight: 400; }
+.wx-day { font-size: 17px; font-weight: 600; }
+.wx-hours { gap: 6px; margin-top: 8px; }
+.wx-hours li { background: rgba(255, 255, 255, .06); border-radius: 9999px; padding: 5px 0; }
+.wx-h-temp { font-weight: 600; }
+
+/* Quick actions: three glass chips at the foot of the tile */
+.today-quick { margin-top: auto; padding-top: 16px; gap: 10px; }
+.quick {
+  flex-direction: row; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 10px; border-radius: 9999px;
+  background: rgba(255, 255, 255, .10); color: #f5f5f7;
+  font: 600 15px var(--apple-font); letter-spacing: -.01em;
+  transition: transform .14s var(--apple-ease), background-color .14s;
+}
+.quick svg { width: 20px; height: 20px; stroke: #2997ff; }
+.quick:active { background: rgba(255, 255, 255, .18); }
+
+/* Running timers: glass rows under the tile */
+.timer-row { border-radius: 9999px; padding: 8px 10px 8px 18px; min-height: 52px; }
+.timer-row .t-left { font-family: var(--apple-display); font-weight: 600; font-size: 22px; letter-spacing: -.02em; }
+.timer-row.done { background: var(--color-error); color: #fff; }
+
+/* Notes */
+.note { border-radius: 14px; border-left: 0; box-shadow: inset 3px 0 0 var(--note-c, var(--accent-text)); background: var(--color-background-muted); padding: 10px 44px 10px 16px; }
+html[data-theme="dark"] .note { background: #2c2c2e; }
+.note p { font-size: 17px; line-height: 1.35; }
+
+/* Calendar rows */
+.cal-day { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--color-text-secondary); text-transform: none; }
+.cal-row { min-height: 36px; }
+.cal-title { font-size: 17px; font-weight: 400; }
+.cal-time { font-size: 15px; font-weight: 600; }
+.cal-more { color: var(--color-text-accent); font-weight: 400; font-size: 15px; }
+
+/* Home chores */
+.dash-chore { font: 400 17px/1.3 var(--apple-font); letter-spacing: -.022em; border-radius: 12px; }
+
+/* Family photos: one row of three on the home screen */
+.tile-photos .grid > :nth-child(n+4) { display: none; }
+.tile-photos .grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+.tile-photos .aspect-video { border-radius: 12px !important; }
+
+/* Tablet and up: two columns on the right */
+@media (min-width: 760px) {
+  .dash-main { grid-template-columns: 1fr 1fr; }
+}
+
+/* Landscape kiosk: the whole home fits one screen */
+@media (min-width: 1000px) and (orientation: landscape) and (min-height: 600px) {
+  #dashboardPage.active { height: 100dvh; overflow: hidden; }
+  .dash {
+    height: 100dvh; box-sizing: border-box;
+    grid-template-columns: minmax(330px, 30%) 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    padding: 12px 16px 12px 4px; gap: 16px;
+  }
+  .dash-rail {
+    display: flex !important; flex-direction: column; gap: 12px;
+    position: static; max-height: none; height: 100%; min-height: 0; overflow: hidden;
+  }
+  .dash-rail > .today { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  #dashTimers:empty { display: none; }
+  .dash-main { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+  .dash-col { min-height: 0; }
+  .dash-col > .card { min-height: 0; display: flex; flex-direction: column; }
+  .dash-col > .card > :not(.card-title) { min-height: 0; }
+  /* What grows: the calendar on the left, notes on the right */
+  .dash-agenda { flex: 1 1 auto; overflow: hidden; }
+  .dash-agenda #calendarWidget { overflow: auto; min-height: 0; flex: 1 1 auto; scrollbar-width: none; }
+  .tile-chores { flex: 0 1 auto; max-height: 46%; }
+  .tile-chores #dashboardChores { overflow: auto; scrollbar-width: none; }
+  .tile-week, .tile-barker, .tile-playing, .tile-photos { flex: 0 0 auto; }
+  .dash-notes { flex: 1 1 140px; }
+  .dash-notes #dashNotes { overflow: auto; flex: 1 1 auto; scrollbar-width: none; }
+  .dash .card { padding: 16px 20px; }
+  /* Undo the older single-column ordering that kicked in under 1100px */
+  .dash > .dash-rail > .today, .dash > .dash-rail > #dashTimers, .dash > .dash-main { order: 0; }
+}
+/* Short landscape screens: tighten the tile */
+@media (min-width: 1000px) and (orientation: landscape) and (max-height: 860px) {
+  .today { padding: 20px 22px; }
+  .today .hub-greeting { display: none; }
+  .next-up { margin-top: 12px; padding: 9px 14px; }
+  .next-title { font-size: 19px; }
+  .today-weather { margin-top: 12px !important; }
+  .wx-hours { margin-top: 6px; }
+  .tile-week .lb-row { margin-bottom: 6px; }
+}
+
+/* Phone: one column, the tile first */
+@media (max-width: 640px) {
+  .dash { padding: 12px; gap: 12px; }
+  .dash-main, .dash-col { gap: 12px; }
+  .today { padding: 20px; border-radius: 22px; }
+  .today .hub-clock { font-size: 72px; }
+  .dash .card { padding: 18px; }
+  .today-quick { margin-top: 16px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   OTHER PAGES
+   ══════════════════════════════════════════════════════════════ */
+.page-frame { padding: 28px 32px 48px; }
+@media (max-width: 640px) { .page-frame { padding: 16px 14px 40px; } .page-head h1, .page h1 { font-size: 28px; } }
+.page-head { margin-bottom: 24px; }
+.empty-state { border-radius: 18px; border: 1px dashed var(--color-border-emphasized); }
+.empty-title { font-weight: 600; font-size: 19px; }
+.list-head { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+/* Grocery: the add bar is a pill field with a blue pill button */
+.grocery-add .btn { height: 44px; }
+.grocery-add .icon-btn { border-radius: 50%; }
+
+/* Weather page */
+.wxp-temp { font-size: 72px; font-weight: 600; letter-spacing: -.04em; }
+.wxp-cond { font-size: 21px; font-weight: 600; }
+.wxp-stats > div { border-radius: 14px; background: var(--color-background-muted); }
+html[data-theme="dark"] .wxp-stats > div { background: #2c2c2e; }
+.wxp-stats dd { font-weight: 600; }
+.wxp-hi { font-weight: 600; }
+
+/* Tools */
+.big-num { font-family: var(--apple-display); font-weight: 600; letter-spacing: -.03em; }
+.hub-bignum { font-family: var(--apple-display); letter-spacing: -.03em; }
+.hub-pick { border-radius: 18px; }
+
+/* Astryx components inside pages follow the same grammar */
+html.has-astryx-shell .hub-main .astryx-button { border-radius: 9999px !important; font-weight: 400; transition: transform .14s var(--apple-ease); }
+html.has-astryx-shell .hub-main .astryx-button:active { transform: scale(.95); }
+html.has-astryx-shell .hub-main .astryx-card { border-radius: 18px !important; box-shadow: none !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   STANDBY — photos with glass floating on them
+   ══════════════════════════════════════════════════════════════ */
+#standbyPage {
+  --lg-tint: rgba(30, 30, 34, .22);
+  --lg-tint-strong: rgba(30, 30, 34, .5);
+  --lg-rim-a: rgba(255, 255, 255, .42);
+  --lg-rim-b: rgba(255, 255, 255, .05);
+  --lg-edge: rgba(255, 255, 255, .08);
+  --lg-lift: 0 16px 40px rgba(0, 0, 0, .35);
+  --accent-text: #2997ff;
+}
+#standbyPage .standby-panel { border-radius: 26px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+#standbyClock { font-family: var(--apple-display); font-weight: 600 !important; letter-spacing: -.05em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
+.standby-next span { background: rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* ── Fixes after the first look ──────────────────────────────── */
+#astryx-app-shell-main, .astryx-layout-content { background: var(--color-background-body) !important; }
+.astryx-side-nav-heading .astryx-nav-icon, .astryx-side-nav-heading svg { color: var(--color-text-primary) !important; }
+
+/* Weather strip: one tidy row, then four hours */
+.today .wx-strip { gap: 10px; }
+.today .wx-now { gap: 8px; min-width: 0; flex: 1 1 auto; }
+.today .wx-desc { min-width: 0; }
+.today .wx-desc > span, .today .wx-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.today .wx-day { flex: 0 0 auto; font-size: 15px; }
+.today .wx-day .wx-sub { font-size: 12px; }
+.today .wx-temp { font-size: 30px; }
+.today .wx-hours { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.today .wx-hours li:nth-child(n+5) { display: none; }
+.today .wx-hours li { gap: 3px; min-width: 0; font-size: 13px; }
+.today .wx-hours .wx-h-time { font-size: 12px; }
+.today .wx-hours .wx-h-temp { font-size: 13px; }
+.today .wx-hours .wx-ic { width: 15px; height: 15px; }
+.today { --lg-tint: rgba(255, 255, 255, .05); }
+
+/* Quick actions always fit the tile */
+.today-quick { gap: 8px; }
+.today-quick .quick { min-width: 0; padding: 0 6px; gap: 6px; font-size: 15px; }
+.today-quick .quick svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.today-quick .quick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today .wx-day { line-height: 1.2; font-size: 17px; }
+.today .wx-day .wx-lo { font-size: 15px; }
+/* Quick actions: icon over label, so all three always fit */
+.today-quick .quick { flex-direction: column; gap: 3px; min-height: 58px; border-radius: 18px; font-size: 13px; padding: 8px 4px 7px; }
+.today-quick .quick svg { width: 20px; height: 20px; }
+/* The tile reads top-down: time and what's next up top; weather and actions anchored at the foot */
+.today .today-weather { margin-top: auto !important; }
+.today .next-up + .today-weather, .today .hub-greeting + .today-weather { margin-top: auto !important; }
+.today-quick { margin-top: 12px; padding-top: 0; }
+.today > .hub-greeting { margin-bottom: 16px; }
+
+/* Astryx fields keep their own frame; the inner control stays bare.
+   The frame becomes the Apple search-input pill. */
+#app :is(.astryx-text-input, .astryx-number-input, .astryx-date-input, .astryx-select, .astryx-search-input) input,
+#app :is(.astryx-text-area) textarea {
+  border: 0 !important; background: transparent !important; outline: none !important;
+  border-radius: 0 !important; padding-inline: 0 !important; min-height: 0 !important; box-shadow: none !important;
+}
+#app :is(.astryx-text-input, .astryx-number-input, .astryx-date-input, .astryx-search-input) {
+  border-radius: 9999px !important; min-height: 44px; padding-inline: 18px !important;
+  background: var(--color-background-card) !important;
+}
+#app .astryx-text-area { border-radius: 14px !important; }
+#app :is(.astryx-text-input, .astryx-number-input, .astryx-date-input, .astryx-search-input, .astryx-text-area):focus-within {
+  outline: 2px solid var(--focus); outline-offset: 0;
+}
+.today .next-up { margin-bottom: 14px; }
+.today .hub-greeting { margin-bottom: 14px; }
+@media (min-width: 1000px) and (orientation: landscape) and (max-height: 860px) { .today .hub-date { margin-bottom: 12px; } }
+/* Phone: one column in the order a glance needs */
+@media (max-width: 759px) {
+  .dash-col { display: contents; }
+  .dash-agenda { order: 1; } .tile-chores { order: 2; } .tile-barker { order: 3; }
+  .dash-notes { order: 4; } .tile-week { order: 5; } .tile-playing { order: 6; } .tile-photos { order: 7; }
+}
+.hub-rail-menu .astryx-side-nav-item, .hub-rail-menu .astryx-side-nav-heading { width: auto !important; margin-inline: 8px !important; box-sizing: border-box; }
+.today-weather { min-height: 44px; }

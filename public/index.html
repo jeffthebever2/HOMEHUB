@@ -49,8 +49,28 @@
   <!-- Astryx, Meta's design system: theme, fonts and components. Built from ui/ by `npm run build:ui`. -->
   <link rel="stylesheet" href="ui/hub-ui.css">
   <link rel="stylesheet" href="assets/meta.css">
+  <link rel="stylesheet" href="assets/apple.css">
+  <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+  <!-- Liquid Glass lens: bends the backdrop near a glass edge (Chromium only; see assets/apple.css) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='%23000'/%3E%3Cstop offset='.14' stop-color='%23800000'/%3E%3Cstop offset='.86' stop-color='%23800000'/%3E%3Cstop offset='1' stop-color='%23f00'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000'/%3E%3Cstop offset='.14' stop-color='%23008000'/%3E%3Cstop offset='.86' stop-color='%23008000'/%3E%3Cstop offset='1' stop-color='%230f0'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23x)'/%3E%3Crect width='100' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+  <script>
+    /* Refraction needs SVG filters in backdrop-filter, which only Chromium draws. */
+    (function () {
+      try {
+        var b = (navigator.userAgentData && navigator.userAgentData.brands) || [];
+        var chromium = b.some(function (x) { return /Chromium|Google Chrome|Microsoft Edge/.test(x.brand); });
+        if (chromium && CSS.supports('backdrop-filter', 'blur(1px)')) document.documentElement.classList.add('lg-refract');
+      } catch (e) {}
+    })();
+  </script>
   <div id="hub-shell"></div>
   <div id="app">
     <!-- Banner spacer — height managed by JS to push content below alert banner -->
@@ -212,73 +232,77 @@
           </section>
 
           <div id="dashTimers" class="timer-strip" aria-live="polite"></div>
-
-          <section class="card dash-notes" style="margin:0;">
-            <div class="card-title">
-              <h2>Notes</h2>
-              <button class="card-link" onclick="Hub.tools?.openNoteComposer?.()">Add</button>
-            </div>
-            <div id="dashNotes" class="note-list"><p class="empty">No notes yet.</p></div>
-          </section>
         </aside>
 
         <!-- The family's day -->
         <div class="dash-main">
-          <section class="card span-2 dash-agenda">
-            <div id="calendarWidget">
-              <div class="skeleton skeleton-block mb-2"></div>
-              <div class="skeleton skeleton-text" style="width:70%"></div>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-title">
-              <h2>Today's chores</h2>
-              <button onclick="Hub.router.go('chores')" class="card-link">See all</button>
-            </div>
-            <div id="dashboardChores" class="space-y-2">
-              <div class="skeleton skeleton-text"></div>
-              <div class="skeleton skeleton-text" style="width:85%"></div>
-              <div class="skeleton skeleton-text" style="width:70%"></div>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-title">
-              <h2>Barker</h2>
-              <button onclick="Hub.treats.showQuickAdd()" class="btn btn-soft" style="height:32px;">Log treat</button>
-            </div>
-            <div id="dogStatusWidget">
-              <div class="skeleton skeleton-block"></div>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-title">
-              <h2>This week</h2>
-              <span class="meta">Chores done</span>
-            </div>
-            <div id="choreLeaderboard">
-              <div class="skeleton skeleton-text"></div>
-              <div class="skeleton skeleton-text" style="width:75%"></div>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-title"><h2>Now playing</h2></div>
-            <div id="nowPlayingWidget"></div>
-          </section>
-
-          <section class="card span-2">
-            <div class="card-title"><h2>Family photos</h2><button class="card-link" onclick="Hub.router.go('standby')">Slideshow</button></div>
-            <div id="immichDashboardWidget" class="min-h-[200px]">
-              <div class="grid grid-cols-3 gap-2">
-                <div class="skeleton" style="aspect-ratio:16/9;"></div>
-                <div class="skeleton" style="aspect-ratio:16/9;"></div>
-                <div class="skeleton" style="aspect-ratio:16/9;"></div>
+          <div class="dash-col dash-col-a">
+            <section class="card dash-agenda">
+              <div id="calendarWidget">
+                <div class="skeleton skeleton-block mb-2"></div>
+                <div class="skeleton skeleton-text" style="width:70%"></div>
               </div>
-            </div>
-          </section>
+            </section>
+
+
+            <section class="card tile-week">
+              <div class="card-title">
+                <h2>This week</h2>
+                <span class="meta">Chores done</span>
+              </div>
+              <div id="choreLeaderboard">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text" style="width:75%"></div>
+              </div>
+            </section>
+            <section class="card tile-playing">
+              <div class="card-title"><h2>Now playing</h2></div>
+              <div id="nowPlayingWidget"></div>
+            </section>
+
+            <section class="card tile-photos">
+              <div class="card-title"><h2>Family photos</h2><button class="card-link" onclick="Hub.router.go('standby')">Slideshow</button></div>
+              <div id="immichDashboardWidget" class="min-h-[200px]">
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="skeleton" style="aspect-ratio:16/9;"></div>
+                  <div class="skeleton" style="aspect-ratio:16/9;"></div>
+                  <div class="skeleton" style="aspect-ratio:16/9;"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="dash-col dash-col-b">
+
+            <section class="card tile-chores">
+              <div class="card-title">
+                <h2>Today's chores</h2>
+                <button onclick="Hub.router.go('chores')" class="card-link">See all</button>
+              </div>
+              <div id="dashboardChores" class="space-y-2">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text" style="width:85%"></div>
+                <div class="skeleton skeleton-text" style="width:70%"></div>
+              </div>
+            </section>
+
+            <section class="card tile-barker">
+              <div class="card-title">
+                <h2>Barker</h2>
+                <button onclick="Hub.treats.showQuickAdd()" class="btn btn-soft" style="height:32px;">Log treat</button>
+              </div>
+              <div id="dogStatusWidget">
+                <div class="skeleton skeleton-block"></div>
+              </div>
+            </section>
+
+            <section class="card dash-notes">
+              <div class="card-title">
+                <h2>Notes</h2>
+                <button class="card-link" onclick="Hub.tools?.openNoteComposer?.()">Add</button>
+              </div>
+              <div id="dashNotes" class="note-list"><p class="empty">No notes yet.</p></div>
+            </section>
+          </div>
         </div>
 
       </div>

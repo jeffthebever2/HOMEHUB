@@ -7,8 +7,8 @@
 //   - Images: cache-first with 7-day TTL
 // ============================================================
 
-const CACHE_NAME  = 'homehub-v21';
-const CACHE_SHELL = 'homehub-shell-v21';
+const CACHE_NAME  = 'homehub-v22';
+const CACHE_SHELL = 'homehub-shell-v22';
 
 // Static app-shell assets to pre-cache on install
 const SHELL_URLS = [
@@ -17,6 +17,8 @@ const SHELL_URLS = [
   '/config.js',
   '/assets/tailwind.css',
   '/assets/meta.css',
+  '/assets/apple.css',
+  '/fonts/inter-var.woff2',
   '/ui/hub-ui.css',
   '/ui/hub-ui.js',
   '/assets/tools.js',
