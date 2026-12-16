@@ -18,6 +18,16 @@
 //   peek    — tap during dim/deep temporarily brightens for 30s
 // ============================================================
 window.Hub = window.Hub || {};
+// Hide a slideshow photo that fails to load instead of showing a broken image.
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.closest && t.closest('#standbyPhotoBackground')) t.style.visibility = 'hidden';
+}, true);
+document.addEventListener('load', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.closest && t.closest('#standbyPhotoBackground')) t.style.visibility = '';
+}, true);
+
 
 Hub.standby = {
   _clockInterval:  null,
@@ -284,38 +294,27 @@ Hub.standby = {
         return;
       }
 
-      const [ai, liveAlerts] = await Promise.all([
-        Hub.ai.getSummary(agg),
-        Hub.weather.fetchAlerts()
-      ]);
+      const liveAlerts = await Hub.weather.fetchAlerts();
+      const n  = Hub.weather?.normalize?.(agg);
+      const c  = n?.current || {}, td = n?.today || {}, tm = n?.tomorrow || {};
+      const ok = x => x != null && !Number.isNaN(x);
 
-      if (ai && ai.today) {
-        // Show current temp prominently if available, fall back to high/low
-        const normalized = Hub.weather?.normalize?.(agg);
-        const currentTemp = normalized?.current?.temp_f;
-        const tempDisplay = currentTemp != null
-          ? `<span class="text-lg font-bold">${Math.round(currentTemp)}°</span>`
-          : '';
-        const hiLo = `${ai.today.high_f ?? '--'}° / ${ai.today.low_f ?? '--'}°`;
-
+      if (ok(c.temp_f)) {
         el.innerHTML =
-          '<div class="flex items-center gap-2">' +
-            '<span class="text-2xl">' + this._getWeatherIcon(ai.headline) + '</span>' +
-            '<div>' +
-              (currentTemp != null
-                ? '<p class="font-bold text-base">' + Math.round(currentTemp) + '°F</p>' +
-                  '<p class="text-xs text-gray-400">' + hiLo + '</p>'
-                : '<p class="font-semibold">' + hiLo + '</p>') +
-              '<p class="text-xs text-gray-500 truncate" style="max-width:140px;">' + Hub.utils.esc(ai.headline) + '</p>' +
-            '</div>' +
+          '<div class="sb-wx">' + Hub.weather.svgIcon(c.weather_code, 30) +
+            '<div><p class="sb-wx-temp">' + c.temp_f + '°</p>' +
+            '<p class="sb-wx-sub">' + Hub.utils.esc(c.condition || '') +
+              (ok(td.high_f) ? ' · ' + td.high_f + '° / ' + td.low_f + '°' : '') + '</p></div>' +
           '</div>';
-
-        if (tomorrowEl && ai.tomorrow) {
-          tomorrowEl.textContent = 'Tomorrow: ' + (ai.tomorrow.high_f ?? '--') + '° / ' + (ai.tomorrow.low_f ?? '--') + '°';
-          tomorrowEl.classList.remove('hidden');
+        if (tomorrowEl) {
+          if (ok(tm.high_f)) {
+            tomorrowEl.textContent = 'Tomorrow ' + tm.high_f + '° / ' + tm.low_f + '°';
+            tomorrowEl.classList.remove('hidden');
+          } else tomorrowEl.classList.add('hidden');
         }
       } else {
         el.innerHTML = '<p class="text-gray-500 text-sm">Weather unavailable</p>';
+        if (tomorrowEl) tomorrowEl.classList.add('hidden');
       }
 
       // Alert strip
@@ -364,7 +363,14 @@ Hub.standby = {
     const el = Hub.utils.$('standbyCalendar');
     if (!el) return;
     try {
-      const events = await Hub.calendar.getUpcomingEvents(5);
+      const raw = await Hub.calendar.getUpcomingEvents(12);
+      const nowMs = Date.now();
+      const startOf = ev => new Date(ev.start?.dateTime || (ev.start?.date ? ev.start.date + 'T00:00' : 0)).getTime();
+      const endOf   = ev => ev.end?.dateTime ? new Date(ev.end.dateTime).getTime()
+                          : ev.end?.date ? new Date(ev.end.date + 'T00:00').getTime() : startOf(ev);
+      const events = Array.isArray(raw)
+        ? raw.filter(ev => endOf(ev) > nowMs).sort((a, b) => startOf(a) - startOf(b))
+        : raw;
 
       if (events?.error) {
         // Calendar returned an error object (auth expired, API error, etc.)
@@ -397,7 +403,7 @@ Hub.standby = {
           ? startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
           : 'All day';
         return `<div class="flex items-start gap-2">
-          <span class="text-blue-400 text-xs font-medium flex-shrink-0">${Hub.utils.esc(timeLabel)}</span>
+          <span class="text-blue-400 text-xs font-medium flex-shrink-0" style="width:4.5rem;padding-top:2px;">${Hub.utils.esc(timeLabel)}</span>
           <div class="flex-1 min-w-0">
             <p class="font-medium truncate">${Hub.utils.esc(event.summary || 'Untitled')}</p>
             <p class="text-xs text-gray-500">${Hub.utils.esc(dateLabel)}</p>

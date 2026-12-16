@@ -107,6 +107,7 @@ Hub.weather = {
           low_f:  Math.round(d.temperature_2m_min[i]),
           precip: d.precipitation_probability_max?.[i] || 0,
           icon:   this._getWeatherIcon(d.weather_code?.[i] ?? 0),  // fixed: was d.weathercode
+          code:   d.weather_code?.[i] ?? 0,
         });
       }
     }
@@ -123,6 +124,7 @@ Hub.weather = {
             precip_prob: h.precipitation_probability?.[i]  ?? null,
             wind_mph:    h.wind_speed_10m?.[i]             != null ? Math.round(h.wind_speed_10m[i]) : null,
             icon:        this._getWeatherIcon(h.weather_code?.[i] ?? 0),  // fixed: was h.weathercode
+            code:        h.weather_code?.[i] ?? 0,
           });
         }
       }
@@ -283,78 +285,59 @@ Hub.weather = {
     return '🌤️';
   },
 
+  // Line icons for the home screen and standby (the weather page keeps its
+  // larger pictures). Drawn in currentColor; the sun takes the warning tint.
+  svgIcon(code, size) {
+    const s = size || 24;
+    const sun = '<g class="wx-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></g>';
+    const smallSun = '<g class="wx-sun"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.2M2 8h1.2M3.8 3.8l.9.9M12.2 3.8l-.9.9"/></g>';
+    const cloud = (y) => `<path d="M7 ${18+y}h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 ${18+y}z"/>`;
+    let body;
+    if (code === 0) body = sun;
+    else if (code >= 1 && code <= 2) body = smallSun + cloud(1);
+    else if (code === 3) body = cloud(0);
+    else if (code >= 45 && code <= 48) body = '<path d="M4 9h16M3 13h18M5 17h14"/>';
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) body = cloud(-3) + '<path d="M8 19.5h.01M12 21h.01M16 19.5h.01" stroke-width="2.6"/>';
+    else if (code >= 95) body = cloud(-3) + '<path d="M12.5 15.5l-2 3.5h3l-2 3.5"/>';
+    else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) body = cloud(-3) + '<path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>';
+    else body = cloud(0);
+    return `<svg class="wx-ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  },
+
   // ── Dashboard widget ──────────────────────────────────────
 
   async renderDashboard() {
     const el = Hub.utils.$('dashboardWeather');
     if (!el) return;
-    el.innerHTML = '<p class="text-gray-400 text-sm">Loading...</p>';
+    if (!el.querySelector('.wx-strip')) el.innerHTML = '<div class="skeleton skeleton-text" style="width:70%"></div>';
 
     const aggregate  = await this.fetchAggregate();
-    const normalized = this.normalize(aggregate);
+    const n = this.normalize(aggregate);
 
-    if (normalized?.current && normalized.current.temp_f != null) {
-      const fmtTime = (iso) => {
-        if (!iso) return '--';
-        try { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }); }
-        catch (e) { return '--'; }
-      };
-      const sunrise     = fmtTime(normalized.today?.sunrise);
-      const sunset      = fmtTime(normalized.today?.sunset);
-      const lastUpdated = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-      // Hourly strip
-      const hourlyStrip = (normalized.hourly || []).map(h => {
-        const hr = new Date(h.time).toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
-        return `<div class="text-center" style="min-width:42px;">
-          <div class="text-xs text-gray-500">${hr}</div>
-          <div style="font-size:.8rem;">${h.icon}</div>
-          <div class="text-xs font-semibold">${h.temp_f ?? '--'}°</div>
-          ${h.precip_prob ? `<div class="text-xs text-blue-400">${h.precip_prob}%</div>` : ''}
-        </div>`;
+    if (n?.current && n.current.temp_f != null) {
+      const esc = Hub.utils.esc;
+      const hours = (n.hourly || []).slice(0, 5).map(h => {
+        const hr = new Date(h.time).toLocaleTimeString('en-US', { hour: 'numeric', hour12: true }).replace(' ', '').replace('M', '').toLowerCase();
+        return `<li><span class="wx-h-time">${hr}</span>${this.svgIcon(h.code, 18)}<span class="wx-h-temp">${h.temp_f ?? '--'}°</span></li>`;
       }).join('');
-
+      const hi = n.today?.high_f, lo = n.today?.low_f, rain = n.today?.precip_chance;
       el.innerHTML = `
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="text-5xl">${normalized.current.icon}</div>
-            <div>
-              <p class="text-3xl font-bold">${normalized.current.temp_f}°F</p>
-              <p class="text-gray-400 text-sm">${Hub.utils.esc(normalized.current.condition)}</p>
-            </div>
+        <div class="wx-strip">
+          <div class="wx-now">
+            ${this.svgIcon(n.current.weather_code, 34)}
+            <span class="wx-temp">${n.current.temp_f}°</span>
+            <span class="wx-desc"><span>${esc(n.current.condition)}</span><span class="wx-sub">Feels like ${n.current.feels_like_f}°</span></span>
           </div>
-          <div class="text-right text-xs text-gray-400 space-y-0.5">
-            <p>Feels ${normalized.current.feels_like_f}°F</p>
-            <p>💨 ${normalized.current.wind_mph} mph${normalized.current.gusts_mph ? ` · G${normalized.current.gusts_mph}` : ''}</p>
-            <p>💧 ${normalized.current.humidity}%</p>
-            ${normalized.current.dewpoint_f != null ? `<p>Dew ${normalized.current.dewpoint_f}°F</p>` : ''}
+          <div class="wx-day">
+            <span>${hi ?? '--'}° <span class="wx-lo">/ ${lo ?? '--'}°</span></span>
+            <span class="wx-sub">${rain ? `${rain}% ${hi != null && hi <= 36 ? 'snow' : 'rain'}` : 'Dry'} · Forecast ›</span>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-gray-700">
-          <div>
-            <p class="text-gray-500 text-xs">Today</p>
-            <p class="text-lg font-bold">${normalized.today?.high_f ?? '--'}° / ${normalized.today?.low_f ?? '--'}°</p>
-            <p class="text-xs text-gray-400">💧 ${normalized.today?.precip_chance ?? 0}% rain</p>
-          </div>
-          <div>
-            <p class="text-gray-500 text-xs">Tomorrow</p>
-            <p class="text-lg font-bold">${normalized.tomorrow?.high_f ?? '--'}° / ${normalized.tomorrow?.low_f ?? '--'}°</p>
-            <p class="text-xs text-gray-400">💧 ${normalized.tomorrow?.precip_chance ?? 0}% rain</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-x-4 gap-y-0.5 mt-3 pt-3 border-t border-gray-700 text-xs text-gray-500">
-          <span>🌅 ${sunrise}</span>
-          <span>🌇 ${sunset}</span>
-          ${normalized.current.pressure_hpa  != null ? `<span>🔵 ${normalized.current.pressure_hpa} hPa</span>` : ''}
-          ${normalized.current.visibility_mi != null ? `<span>👁 ${normalized.current.visibility_mi} mi</span>`  : ''}
-        </div>
-        ${hourlyStrip ? `<div class="flex gap-1 mt-3 pt-3 border-t border-gray-700 overflow-x-auto" style="scrollbar-width:none;">${hourlyStrip}</div>` : ''}
-        <p class="text-right text-xs text-gray-600 mt-2">Updated ${lastUpdated}</p>
-      `;
+        ${hours ? `<ul class="wx-hours" aria-label="Next hours">${hours}</ul>` : ''}`;
       return;
     }
 
-    el.innerHTML = '<p class="text-gray-400 text-sm">Weather isn\'t available right now.</p>';
+    el.innerHTML = '<p class="empty">Weather isn\'t available right now.</p>';
   },
 
   // ── Full weather page ─────────────────────────────────────
@@ -367,49 +350,35 @@ Hub.weather = {
     const normalized = this.normalize(aggregate);
     const alerts     = await this.fetchAlerts();
 
-    if (!normalized) {
-      el.innerHTML = '<p class="text-yellow-400">Unable to load weather data.</p>';
+    if (!normalized || normalized.current.temp_f == null || Number.isNaN(normalized.current.temp_f)) {
+      el.innerHTML = '<div class="empty-state"><p class="empty-title">Weather isn\'t available right now.</p><p class="empty-hint">It will fill in on its own once the forecast service answers.</p></div>';
       return;
     }
 
     // ── Alert banner — all severity levels, AI-summarized ─────
-    // Fire-and-forget — banner appears immediately, AI summary fills in async
     this._renderAlertBanner(alerts);
 
+    const c = normalized.current, t = normalized.today || {};
+    const v = (x, unit = '') => (x == null || Number.isNaN(x)) ? '–' : `${x}${unit}`;
     let html = '';
 
-    // ── Current conditions hero ────────────────────────────────
+    // ── Current conditions ─────────────────────────────────────
     html += `
-      <div class="card">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div class="flex items-center gap-6">
-            <div class="text-9xl">${normalized.current.icon}</div>
-            <div>
-              <h2 class="text-6xl font-bold mb-2">${normalized.current.temp_f}°F</h2>
-              <p class="text-2xl text-gray-300">${Hub.utils.esc(normalized.current.condition)}</p>
-              <p class="text-gray-400 mt-2">${Hub.utils.esc(normalized.current.description || '')}</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-4 text-center">
-            <div class="bg-gray-800 rounded-lg p-4">
-              <p class="text-gray-400 text-sm mb-1">Feels Like</p>
-              <p class="text-3xl font-bold">${normalized.current.feels_like_f}°F</p>
-            </div>
-            <div class="bg-gray-800 rounded-lg p-4">
-              <p class="text-gray-400 text-sm mb-1">Humidity</p>
-              <p class="text-3xl font-bold">${normalized.current.humidity}%</p>
-            </div>
-            <div class="bg-gray-800 rounded-lg p-4">
-              <p class="text-gray-400 text-sm mb-1">Wind</p>
-              <p class="text-3xl font-bold">${normalized.current.wind_mph}</p>
-              <p class="text-xs text-gray-400">mph${normalized.current.gusts_mph ? ` · G${normalized.current.gusts_mph}` : ''}</p>
-            </div>
-            <div class="bg-gray-800 rounded-lg p-4">
-              <p class="text-gray-400 text-sm mb-1">Rain Chance</p>
-              <p class="text-3xl font-bold">${normalized.today?.precip_chance ?? 0}%</p>
-            </div>
+      <div class="card wxp-hero">
+        <div class="wxp-now">
+          ${this.svgIcon(c.weather_code, 72)}
+          <div>
+            <p class="wxp-temp">${v(c.temp_f, '°')}</p>
+            <p class="wxp-cond">${Hub.utils.esc(c.condition || '')}</p>
+            <p class="wxp-sub">High ${v(t.high_f, '°')} · Low ${v(t.low_f, '°')}</p>
           </div>
         </div>
+        <dl class="wxp-stats">
+          <div><dt>Feels like</dt><dd>${v(c.feels_like_f, '°')}</dd></div>
+          <div><dt>Humidity</dt><dd>${v(c.humidity, '%')}</dd></div>
+          <div><dt>Wind</dt><dd>${v(c.wind_mph)}<small> mph${c.gusts_mph ? `, gusts ${c.gusts_mph}` : ''}</small></dd></div>
+          <div><dt>Rain chance</dt><dd>${v(t.precip_chance ?? 0, '%')}</dd></div>
+        </dl>
       </div>
     `;
 
@@ -423,36 +392,35 @@ Hub.weather = {
     html += this._renderHouseholdImpact(normalized, alerts);
 
     // ── 7-day forecast ─────────────────────────────────────────
-    html += `
-      <div class="card">
-        <h3 class="text-2xl font-bold mb-4">7-Day Forecast</h3>
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-    `;
-    normalized.forecast.forEach((day, i) => {
-      const date    = new Date(day.date);
-      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' :
-                      date.toLocaleDateString('en-US', { weekday: 'short' });
-      html += `
-        <div class="bg-gray-800 rounded-lg p-4 text-center hover:bg-gray-700 transition">
-          <p class="font-medium mb-2">${dayName}</p>
-          <div class="text-4xl mb-2">${day.icon}</div>
-          <p class="text-xl font-bold">${day.high_f}°</p>
-          <p class="text-sm text-gray-400">${day.low_f}°</p>
-          <p class="text-xs text-blue-400 mt-2">💧 ${day.precip}%</p>
-        </div>
-      `;
-    });
-    html += '</div></div>';
+    if (normalized.forecast.length) {
+      const lows = normalized.forecast.map(d => d.low_f), highs = normalized.forecast.map(d => d.high_f);
+      const lo = Math.min(...lows), span = Math.max(1, Math.max(...highs) - lo);
+      html += `<div class="card"><h3 class="card-title">Next 7 days</h3><ul class="wxp-week">`;
+      normalized.forecast.forEach((day, i) => {
+        const date = new Date(day.date + 'T12:00');
+        const name = i === 0 ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' });
+        const left = ((day.low_f - lo) / span) * 100, width = ((day.high_f - day.low_f) / span) * 100;
+        html += `<li>
+          <span class="wxp-day">${name}</span>
+          ${this.svgIcon(day.code, 24)}
+          <span class="wxp-rain">${day.precip >= 20 ? `${day.precip}%` : ''}</span>
+          <span class="wxp-lo">${day.low_f}°</span>
+          <span class="wxp-bar"><i style="left:${left}%;width:${Math.max(4, width)}%"></i></span>
+          <span class="wxp-hi">${day.high_f}°</span>
+        </li>`;
+      });
+      html += '</ul></div>';
+    }
 
     // ── Source confidence meter ────────────────────────────────
     html += this._renderConfidence(aggregate?.confidence);
 
     // ── Weather.gov detailed forecast ─────────────────────────
     if (aggregate?.weatherGov?.forecast?.properties?.periods) {
-      html += '<div class="card"><h3 class="text-2xl font-bold mb-4">📝 Detailed Forecast</h3><div class="space-y-3">';
+      html += '<div class="card"><h3 class="card-title">From the National Weather Service</h3><div class="space-y-3">';
       aggregate.weatherGov.forecast.properties.periods.slice(0, 6).forEach((p, i) => {
         html += `
-          <div class="bg-gray-800 rounded-lg p-4 hover:bg-gray-700 transition ${i === 0 ? 'border-2 border-blue-500' : ''}">
+          <div class="bg-gray-800 rounded-lg p-4 hover:bg-gray-700 transition ${i === 0 ? 'wxp-first' : ''}">
             <div class="flex items-center justify-between mb-2">
               <p class="text-lg font-bold">${Hub.utils.esc(p.name)}</p>
               <p class="text-2xl font-bold text-blue-400">${p.temperature}°F</p>
@@ -505,7 +473,7 @@ Hub.weather = {
 
     return `
       <div class="card">
-        <h3 class="text-lg font-bold mb-3">🌂 Next 2 Hours — Precipitation Probability</h3>
+        <h3 class="card-title">Rain chance, next 2 hours</h3>
         <div class="flex items-end gap-2 overflow-x-auto pb-1" style="scrollbar-width:none;">${bars}</div>
         <p class="text-xs text-gray-600 mt-2">Updates every 15 minutes · Source: Open-Meteo</p>
       </div>
@@ -554,7 +522,7 @@ Hub.weather = {
     const rows = lines.map(l => `
       <div class="flex items-center justify-between py-2 border-b border-gray-700 last:border-0">
         <div class="flex items-center gap-3">
-          <span class="text-xl">${l.emoji}</span>
+          <span class="wxp-dot" aria-hidden="true"></span>
           <span class="text-sm text-gray-200">${Hub.utils.esc(l.label)}</span>
         </div>
         ${l.detail ? `<span class="text-xs text-blue-400 font-semibold">${Hub.utils.esc(l.detail)}</span>` : ''}
@@ -563,7 +531,7 @@ Hub.weather = {
 
     return `
       <div class="card">
-        <h3 class="text-lg font-bold mb-3">⏱️ Time-to-Impact</h3>
+        <h3 class="card-title">What to expect today</h3>
         ${rows}
       </div>
     `;
@@ -643,7 +611,7 @@ Hub.weather = {
 
     // ── High / low ───────────────────────────────────────────────
     if (t.high_f != null && t.low_f != null) {
-      const label = t.high_f >= 90 ? '🥵 Hot day' : t.high_f <= 32 ? '🥶 Freezing today' : `📊 Today`;
+      const label = t.high_f >= 90 ? 'Hot day' : t.high_f <= 32 ? 'Freezing today' : 'Today';
       bullets.push({ emoji: null, text: `${label}: High ${Math.round(t.high_f)}°F, Low ${Math.round(t.low_f)}°F.` });
     }
 
@@ -672,7 +640,7 @@ Hub.weather = {
       ? `<div class="space-y-2">
           ${conditionBullets.map(b => `
             <div class="flex items-start gap-3 px-4 py-3 rounded-lg border border-gray-700 bg-gray-800/60">
-              ${b.emoji ? `<span class="text-xl flex-shrink-0">${b.emoji}</span>` : '<span class="text-xl flex-shrink-0 opacity-0">•</span>'}
+              <span class="wxp-dot" aria-hidden="true"></span>
               <span class="text-sm text-gray-200 leading-snug">${Hub.utils.esc(b.text)}</span>
             </div>`).join('')}
         </div>`
@@ -723,7 +691,7 @@ Hub.weather = {
       .filter(imp => !imp.isAlert)
       .map(imp => `
         <div class="flex items-center gap-3 px-4 py-3 rounded-lg border ${priorityColors[imp.priority] || 'border-gray-700'} bg-gray-800/60">
-          <span class="text-xl">${imp.emoji}</span>
+          <span class="wxp-dot" aria-hidden="true"></span>
           <span class="text-sm text-gray-200">${Hub.utils.esc(imp.text)}</span>
         </div>
       `).join('');
@@ -776,7 +744,7 @@ Hub.weather = {
     return `
       <div class="card">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-bold">📊 Source Confidence</h3>
+          <h3 class="text-lg font-bold">How sure the forecast is</h3>
           <span class="text-sm font-semibold ${agreementColor[confidence.agreement] || 'text-gray-400'}">${agreementLabel[confidence.agreement] || ''}</span>
         </div>
         <p class="text-sm text-gray-400 mb-3">${spreadText}</p>

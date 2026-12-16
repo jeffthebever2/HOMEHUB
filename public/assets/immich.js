@@ -43,7 +43,7 @@ Hub.immich = {
           if (img.decode) img.decode().then(done).catch(done);
           else done();
         };
-        img.onerror = done; // resolve anyway — don't block
+        img.onerror = () => resolve(null); // failed: caller skips this photo
         img.src = url;
       });
     },
@@ -62,7 +62,8 @@ Hub.immich = {
       this.isTransitioning = true;
 
       // Preload + decode BEFORE touching the DOM — avoids first-paint jank
-      await this.preload(nextUrl);
+      const ok = await this.preload(nextUrl);
+      if (!ok) { this.isTransitioning = false; return; } // keep the current photo instead of a broken one
 
       const incoming = this.activeLayer === 'A' ? this.layerB : this.layerA;
       const outgoing = this.activeLayer === 'A' ? this.layerA : this.layerB;

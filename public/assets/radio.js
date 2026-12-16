@@ -84,7 +84,7 @@ Hub.radio = {
 
     container.innerHTML = `
       <!-- Now playing bar -->
-      <div class="card mb-4" style="background:rgba(30,41,59,.8);">
+      <div class="card mb-4 radio-now">
         <div class="flex items-center gap-4">
           <div style="display:flex;align-items:flex-end;gap:3px;height:32px;">
             ${[1,2,3,4,5].map(i =>
@@ -97,12 +97,12 @@ Hub.radio = {
             <p id="radioStatus" class="text-xs text-gray-500 mt-0.5">Tap a station to play</p>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-gray-500 text-sm">🔊</span>
+            <span class="text-gray-500" style="display:flex"><svg class="ri" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span>
             <input id="radioVolume" type="range" min="0" max="100" step="1" value="${Math.round(volVal * 100)}"
-              style="width:80px;accent-color:var(--accent);"
+              style="width:120px;accent-color:var(--accent);" aria-label="Volume"
               oninput="Hub.player.setVolume(this.value / 100)">
             <button id="radioStopBtn" onclick="Hub.player.stop(); Hub.radio._renderPage();"
-              class="btn btn-secondary text-sm px-4" style="display:${currentUrl ? '' : 'none'};">⏹ Stop</button>
+              class="btn btn-secondary text-sm px-4" style="display:${currentUrl ? '' : 'none'};">Stop</button>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ Hub.radio = {
       <div class="card">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <span class="text-2xl">🔵</span>
+            <span class="radio-ic"><svg class="ri" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span>
             <div>
               <h3 class="font-semibold">Bluetooth Audio</h3>
               <p id="radioBtStatus" class="text-sm text-gray-400">No device connected</p>
@@ -181,7 +181,7 @@ Hub.radio = {
         <div class="card mb-4">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-semibold text-lg">${Hub.utils.esc(groupName)}</h3>
-            ${isCustom ? `<button onclick="Hub.radio._showAddForm()" class="btn btn-secondary text-sm px-3">+ Add</button>` : ''}
+            ${isCustom ? `<button onclick="Hub.radio._showAddForm()" class="btn btn-secondary text-sm px-3">Add station</button>` : ''}
           </div>
           <div class="space-y-1">
             ${list.map(s => this._stationRowHTML(s, currentUrl)).join('')}
@@ -196,7 +196,7 @@ Hub.radio = {
         <div class="card mb-4">
           <div class="flex items-center justify-between mb-2">
             <h3 class="font-semibold text-lg">Custom Stations</h3>
-            <button onclick="Hub.radio._showAddForm()" class="btn btn-secondary text-sm px-3">+ Add</button>
+            <button onclick="Hub.radio._showAddForm()" class="btn btn-secondary text-sm px-3">Add station</button>
           </div>
           <p class="text-gray-500 text-sm">Add your own stream URLs</p>
         </div>
@@ -208,21 +208,19 @@ Hub.radio = {
 
   _stationRowHTML(station, currentUrl) {
     const active = station.url === currentUrl;
-    const logo   = active ? '🔊' : (station.logo || '📻');
+    const logo   = active ? `<svg class="ri ri-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M10 20V8M15 20v-9M20 20V5"/></svg>` : `<svg class="ri" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="m7 8 9-5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M7 12h3M7 16h3"/></svg>`;
     const idx    = station._globalIdx;
 
     return `
-      <div class="flex items-center gap-2 p-2.5 rounded-lg transition-colors
-           ${active ? 'bg-blue-900/40 border border-blue-700/50' : 'hover:bg-white/5'}"
+      <div class="radio-row ${active ? 'is-active' : ''}"
            style="cursor:pointer;"
            data-station-url="${Hub.utils.esc(station.url)}"
            onclick="Hub.radio._play(${idx})">
-        <span style="font-size:1.2rem;flex-shrink:0;width:28px;text-align:center;">${logo}</span>
-        <span class="flex-1 text-sm font-medium truncate ${active ? 'text-blue-300' : ''}">${Hub.utils.esc(station.name)}</span>
+        <span class="radio-ic">${logo}</span>
+        <span class="flex-1 text-sm font-medium truncate ">${Hub.utils.esc(station.name)}</span>
         ${!station.isConfig ? `
           <button onclick="event.stopPropagation();Hub.radio._deleteStation(${idx})"
-            class="text-gray-600 hover:text-red-400 text-xs px-2 py-1"
-            style="background:none;border:none;cursor:pointer;" title="Remove">✕</button>
+            class="radio-x" aria-label="Remove ${Hub.utils.esc(station.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
         ` : ''}
       </div>`;
   },

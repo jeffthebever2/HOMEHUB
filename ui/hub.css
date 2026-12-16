@@ -19,7 +19,8 @@
 
   --text:          var(--color-text-primary);
   --text-2:        var(--color-text-secondary);
-  --text-3:        var(--color-text-disabled);
+  /* Astryx's disabled grey is too faint for timestamps read across a room. */
+  --text-3:        color-mix(in srgb, var(--color-text-secondary) 80%, var(--color-background-body));
   --text-on-accent: var(--color-on-accent);
 
   --accent:        var(--color-accent);

@@ -705,3 +705,128 @@ img, svg { -webkit-user-drag: none; }
 
 /* Lists scroll with a finger and stop at their ends. */
 #app .overflow-y-auto, #app .overflow-auto { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+/* ── Home weather strip (Dec 2026): one row now, one row of hours ── */
+.today-weather { margin-top: var(--s4); padding-top: var(--s3); }
+.today-weather .rail-row { margin-bottom: 2px; }
+.wx-ic { flex-shrink: 0; color: var(--text-2); }
+.wx-ic .wx-sun { color: var(--warning-text); }
+.wx-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wx-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wx-now .wx-ic { color: var(--text); }
+.wx-temp { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.wx-desc { display: flex; flex-direction: column; font-size: 15px; font-weight: 600; line-height: 1.25; min-width: 0; }
+.wx-desc > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-sub { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.wx-day { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 17px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.wx-lo { color: var(--text-2); font-weight: 600; }
+.wx-hours { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.wx-hours li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: var(--r-sm); background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.wx-h-time { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.wx-h-temp { font-size: 14px; font-weight: 700; }
+.wx-h-wet { font-size: 11px; color: var(--accent-text); font-weight: 600; }
+.today-weather { cursor: pointer; border-radius: var(--r-md); }
+.today-weather:active { background: var(--press); }
+.wx-hours { margin-top: 8px; }
+.wx-hours li { flex-direction: row; justify-content: center; gap: 4px; padding: 7px 0; }
+.wx-hours .wx-h-time { min-width: 0; }
+
+/* Kiosk landscape (short screens): tighten the rail so the clock,
+   weather, quick actions and notes all fit without scrolling. */
+@media (min-width: 1100px) and (max-height: 920px) {
+  .today { padding: var(--s5) var(--s5) var(--s4); }
+  .today-top { margin-bottom: 0; }
+  .today .hub-clock { font-size: 80px; }
+  .today .hub-date { margin-top: 6px; }
+  .today .hub-greeting { display: none; }
+  .next-up { margin-top: var(--s3); padding: 10px 14px 11px; }
+  .next-title { font-size: 19px; }
+  .next-when { font-size: 14px; }
+  .today-weather { margin-top: var(--s3); padding-top: var(--s3); }
+  .today-quick { margin-top: var(--s3); }
+  .quick { padding: 9px 4px 8px; }
+  .dash { padding-block: var(--s3); }
+  .dash-rail { gap: var(--s3) !important; }
+}
+.today-weather { border-top: 0 !important; margin-inline: -8px; padding: 8px !important; }
+.empty-state .wx-ic { color: var(--text-3); margin: 0 auto var(--s3); display: block; }
+.empty-hint { margin: 0 auto; max-width: 38ch; color: var(--text-2); font-size: 15px; }
+/* Weather page (Dec 2026 polish) */
+h3.card-title { font-size: 17px; line-height: 22px; font-weight: 700; display: block; }
+.wxp-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5); }
+.wxp-now { display: flex; align-items: center; gap: var(--s4); }
+.wxp-now .wx-ic { color: var(--text-2); }
+.wxp-now .wx-sun { color: var(--warning-text); }
+.wxp-temp { margin: 0; font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wxp-cond { margin: 6px 0 2px; font-size: 19px; font-weight: 600; }
+.wxp-sub { margin: 0; color: var(--text-2); font-size: 15px; }
+.wxp-stats { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: var(--s2); margin: 0; }
+.wxp-stats > div { background: var(--surface-2); border-radius: var(--r-md); padding: 10px 14px; }
+.wxp-stats dt { color: var(--text-2); font-size: 13px; }
+.wxp-stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wxp-stats small { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.wxp-week { list-style: none; margin: 0; padding: 0; }
+.wxp-week li { display: grid; grid-template-columns: 64px 28px 40px 40px 1fr 40px; align-items: center; gap: var(--s3); min-height: 48px; border-top: 1px solid var(--divider); }
+.wxp-week li:first-child { border-top: 0; }
+.wxp-week .wx-ic { color: var(--text-2); }
+.wxp-week .wx-sun { color: var(--warning-text); }
+.wxp-day { font-weight: 600; }
+.wxp-rain { color: var(--accent-text); font-size: 13px; text-align: right; }
+.wxp-lo { color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.wxp-hi { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wxp-bar { position: relative; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.wxp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-text), var(--warning, #e8a33d)); }
+.wxp-dot { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 2px; border-radius: 50%; background: var(--accent-text); }
+.wxp-first { box-shadow: inset 3px 0 0 var(--accent-text); }
+/* Radio (Dec 2026 polish) */
+.radio-now { background: var(--surface) !important; }
+.radio-row { display: flex; align-items: center; gap: var(--s3); min-height: 52px; padding: 0 var(--s3); border-radius: var(--r-md); cursor: pointer; }
+.radio-row:active { background: var(--press); }
+.radio-row.is-active { background: var(--accent-soft); }
+.radio-row.is-active > span { color: var(--accent-text); }
+.radio-ic { flex: 0 0 auto; display: flex; width: 28px; justify-content: center; color: var(--text-2); }
+.radio-row.is-active .radio-ic { color: var(--accent-text); }
+.radio-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: var(--text-3); border-radius: var(--r-sm); }
+.radio-x:active { background: var(--press); color: var(--danger, #e5484d); }
+@media (hover: hover) { .radio-row:hover { background: var(--press); } }
+/* Music (Dec 2026 polish) */
+.music-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--text); cursor: pointer; }
+.music-btn:active { background: var(--press); }
+.music-btn[aria-pressed="true"] { color: var(--danger, #e5484d); }
+.music-btn:disabled { opacity: .3; }
+@media (hover: hover) { .music-btn:hover { background: var(--press); } }
+/* Standby weather */
+.sb-wx { display: flex; align-items: center; gap: 10px; }
+.sb-wx .wx-ic { color: rgba(255,255,255,.85); flex: 0 0 auto; }
+.sb-wx-temp { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.1; }
+.sb-wx-sub { margin: 0; font-size: 13px; opacity: .8; }
+.slideshow-bg:not([src]), .slideshow-fg:not([src]), .slideshow-bg[src=""], .slideshow-fg[src=""] { visibility: hidden; }
+.card[hidden] { display: none !important; }
+
+/* Standby is always a dark photo frame, whatever the app theme */
+#standbyPage {
+  --canvas:      #18191a;
+  --surface:     #242526;
+  --surface-2:   #3a3b3c;
+  --surface-3:   #4e4f50;
+  --hover:       rgba(255,255,255,.06);
+  --press:       rgba(255,255,255,.10);
+  --divider:     #3e4042;
+  --scrim:       rgba(0,0,0,.62);
+  --text:        #e4e6eb;
+  --text-2:      #b0b3b8;
+  --text-3:      #8a8d91;
+  --accent:      #2374e1;
+  --accent-hover:#3c85e6;
+  --accent-text: #4599ff;
+  --accent-soft: rgba(45,136,255,.16);
+  --positive-text:#45bd62;
+  --warning-text:#f7b928;
+  --negative-text:#f3425f;
+  --shadow-1: none;
+  --shadow-pop: 0 12px 28px rgba(0,0,0,.45), 0 2px 4px rgba(0,0,0,.3);
+  color: #fff;
+}
+#standbyPage { --color-text-primary: #f5f6f7; --color-text-secondary: rgba(245,246,247,.72); --color-text-accent: #6ea8ff; --color-background-card: #141414; --color-neutral: rgba(255,255,255,.08); --color-border: rgba(255,255,255,.12); --color-background-body: #000; }
+.wxp-stats { flex: 1 1 260px; max-width: 420px; }
+@media (max-width: 600px) { .wxp-stats { max-width: none; } .wxp-week li { grid-template-columns: 52px 26px 36px 34px 1fr 34px; gap: var(--s2); } }

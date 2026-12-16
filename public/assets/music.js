@@ -438,7 +438,7 @@ Hub.music = {
       ${bridgeBanner}
 
       <!-- Now playing bar -->
-      <div id="musicNowPlaying" class="card mb-4" style="background:rgba(30,41,59,.8);">
+      <div id="musicNowPlaying" class="card mb-4">
         ${nowPlayingHTML}
       </div>
 
@@ -469,7 +469,7 @@ Hub.music = {
       <div id="musicFavoritesSection">
         ${favs.length > 0 ? this._favoritesHTML(favs) : `
           <div class="card mb-4">
-            <h3 class="font-semibold text-lg mb-2">❤️ Favorites</h3>
+            <h3 class="font-semibold text-lg mb-2">Favorites</h3>
             <p class="text-gray-500 text-sm">Tap the heart on any song to save it here</p>
           </div>
         `}
@@ -543,15 +543,11 @@ Hub.music = {
       </div>
       <!-- Controls -->
       <div class="flex items-center justify-center gap-2">
-        <button onclick="Hub.music._bridgeCmd('prev')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏮</button>
+        <button onclick="Hub.music._bridgeCmd('prev')" class="music-btn" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
         <button onclick="Hub.music._bridgeCmd('togglePlay')"
-          class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1.3rem;">${s.playing ? '⏸' : '▶️'}</button>
-        <button onclick="Hub.music._bridgeCmd('next')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏭</button>
-        <button onclick="Hub.music._bridgeCmd('like')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;" title="Like">❤️</button>
+          class="music-btn">${s.playing ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>` : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>`}</button>
+        <button onclick="Hub.music._bridgeCmd('next')" class="music-btn" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+        <button onclick="Hub.music._bridgeCmd('like')" class="music-btn" aria-label="Like"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg></button>
       </div>`;
   },
 
@@ -580,8 +576,8 @@ Hub.music = {
     el.innerHTML = `
       <div class="card mb-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-lg">🔍 Results</h3>
-          <button onclick="Hub.music.playAllResults()" class="btn btn-secondary text-sm px-3">▶ Play All</button>
+          <h3 class="font-semibold text-lg">Results</h3>
+          <button onclick="Hub.music.playAllResults()" class="btn btn-secondary text-sm px-3">Play all</button>
         </div>
         <div class="space-y-1">${results.map(t => this._trackRowHTML(t, 'result')).join('')}</div>
       </div>
@@ -595,7 +591,7 @@ Hub.music = {
     const favs = this._getFavorites();
     el.innerHTML = favs.length > 0 ? this._favoritesHTML(favs) : `
       <div class="card mb-4">
-        <h3 class="font-semibold text-lg mb-2">❤️ Favorites</h3>
+        <h3 class="font-semibold text-lg mb-2">Favorites</h3>
         <p class="text-gray-500 text-sm">Tap the heart on any song to save it here</p>
       </div>`;
     this._highlightActive();
@@ -611,8 +607,8 @@ Hub.music = {
     return `
       <div class="card mb-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-lg">❤️ Favorites</h3>
-          <button onclick="Hub.music.playAllFavorites()" class="btn btn-secondary text-sm px-3">▶ Play All</button>
+          <h3 class="font-semibold text-lg">Favorites</h3>
+          <button onclick="Hub.music.playAllFavorites()" class="btn btn-secondary text-sm px-3">Play all</button>
         </div>
         <div class="space-y-1">${favs.map(t => this._trackRowHTML(t, 'fav')).join('')}</div>
       </div>`;
@@ -661,13 +657,11 @@ Hub.music = {
         </div>
         <div class="flex items-center gap-1 flex-shrink-0">
           <button onclick="event.stopPropagation();Hub.music._actionFromDataset(this, 'fav')"
-            class="p-1.5 rounded-md hover:bg-white/10 transition-colors"
-            style="background:none;border:none;cursor:pointer;font-size:1rem;line-height:1;"
-            title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">${isFav ? '❤️' : '🤍'}</button>
+            class="music-btn"
+            title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${isFav}">${isFav ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>`}</button>
           <button onclick="event.stopPropagation();Hub.music._actionFromDataset(this, 'queue')"
-            class="p-1.5 rounded-md hover:bg-white/10 transition-colors"
-            style="background:none;border:none;cursor:pointer;font-size:.85rem;line-height:1;"
-            title="Add to queue">➕</button>
+            class="music-btn"
+            aria-label="Add to queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>`;
   },
@@ -733,15 +727,11 @@ Hub.music = {
       </div>
       <!-- Controls -->
       <div class="flex items-center justify-center gap-2">
-        <button onclick="Hub.music.playPrev()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;opacity:${hasPrev ? 1 : 0.3};" ${hasPrev ? '' : 'disabled'}>⏮</button>
+        <button onclick="Hub.music.playPrev()" class="music-btn" style="opacity:${hasPrev ? 1 : 0.3};" ${hasPrev ? '' : 'disabled'} aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
         <button onclick="Hub.player.${p.isPlaying ? 'pause' : 'resume'}()"
-          class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1.3rem;">${isLoading ? '⏳' : p.isPlaying ? '⏸' : '▶️'}</button>
-        <button onclick="Hub.music.playNext()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;opacity:${hasNext ? 1 : 0.3};" ${hasNext ? '' : 'disabled'}>⏭</button>
-        <button onclick="Hub.player.stop()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏹</button>
+          class="music-btn">${isLoading ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>` : p.isPlaying ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>` : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>`}</button>
+        <button onclick="Hub.music.playNext()" class="music-btn" style="opacity:${hasNext ? 1 : 0.3};" ${hasNext ? '' : 'disabled'} aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+        <button onclick="Hub.player.stop()" class="music-btn" aria-label="Stop"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
       </div>`;
   },
 

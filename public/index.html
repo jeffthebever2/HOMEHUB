@@ -193,11 +193,7 @@
 
             <div id="dashNext" class="next-up" aria-live="polite" hidden></div>
 
-            <div class="today-weather">
-              <div class="rail-row">
-                <p class="rail-label">Weather</p>
-                <button onclick="Hub.router.go('weather')" class="card-link">Forecast</button>
-              </div>
+            <div class="today-weather" role="button" tabindex="0" aria-label="Weather, open the forecast" onclick="Hub.router.go('weather')" onkeydown="if(event.key==='Enter')Hub.router.go('weather')">
               <div id="dashboardWeather">
                 <div class="skeleton skeleton-text" style="width:80%"></div>
               </div>
@@ -359,7 +355,7 @@
     <div id="weatherPage" class="page">
       <div class="max-w-7xl mx-auto p-4 md:p-6">
         <header class="flex items-center justify-between mb-6">
-          <h1 class="text-3xl font-bold">Weather Center</h1>
+          <h1 class="text-3xl font-bold">Weather</h1>
           
         </header>
         <div id="weatherContent"><p class="text-gray-400">Loading detailed weather…</p></div>

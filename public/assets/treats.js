@@ -46,7 +46,7 @@ Hub.treats = {
 
   async _renderPage() {
     if (!this._ensureDb()) {
-      this._setPageError('Firebase not configured');
+      this._setPageError("The dog tracker isn't connected yet.", 'Add the Firebase settings to turn it on.');
       return;
     }
     try {
@@ -54,16 +54,17 @@ Hub.treats = {
       this._renderFromData(snap.val(), 'page');
     } catch (e) {
       console.error('[Treats] Page load error:', e);
-      this._setPageError('Error loading data');
+      this._setPageError("Barker's log couldn't load.", 'Check the connection and open this page again.');
     }
   },
 
   _renderFromData(data, target) {
     if (!data?.settings) {
-      if (target === 'page') this._setPageError('No dog data in Firebase. Set up familyData/settings first.');
+      if (target === 'page') this._setPageError('No dog set up yet.', 'Add Barker\'s daily goal in Firebase to start tracking.');
       return;
     }
 
+    ['todayTreats', 'weekHistory'].forEach(id => { const c = document.getElementById(id)?.closest('.card'); if (c) c.hidden = false; });
     const { dogName = 'Barker', goalKcal = 1800, cups = 0, kcalPerCup = 0 } = data.settings;
     const items        = Array.isArray(data.items) ? data.items : [];
     const foodCal      = cups * kcalPerCup;
@@ -217,11 +218,16 @@ Hub.treats = {
       <p class="text-xs text-gray-600 mt-3">Per-day history available once daily archiving is enabled.</p>`;
   },
 
-  _setPageError(msg) {
-    const ids = ['calorieProgress', 'todayTreats', 'weekHistory'];
-    ids.forEach(id => {
+  _setPageError(title, hint = '') {
+    const esc = Hub.utils.esc;
+    const main = document.getElementById('calorieProgress');
+    if (main) main.innerHTML = `<div class="empty-state"><svg class="wx-ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="9" r="1.8"/><circle cx="10" cy="5.5" r="1.8"/><circle cx="14" cy="5.5" r="1.8"/><circle cx="17.5" cy="9" r="1.8"/><path d="M12 11.5c-2.6 0-5 2.7-5 5.2 0 1.6 1.2 2.3 2.6 2.3 1 0 1.6-.5 2.4-.5s1.4.5 2.4.5c1.4 0 2.6-.7 2.6-2.3 0-2.5-2.4-5.2-5-5.2z"/></svg><p class="empty-title">${esc(title)}</p>${hint ? `<p class="empty-hint">${esc(hint)}</p>` : ''}</div>`;
+    ['todayTreats', 'weekHistory'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = `<p class="text-gray-400 text-sm">${Hub.utils.esc(msg)}</p>`;
+      if (!el) return;
+      el.innerHTML = '';
+      const card = el.closest('.card');
+      if (card && !card.contains(main)) card.hidden = true;
     });
   },
 
