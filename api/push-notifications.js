@@ -7,22 +7,18 @@
 // Merged from push-subscribe.js + push-alert.js to stay within
 // Vercel Hobby's 12 serverless function limit.
 
-import webpush from 'web-push';
+import { sendNotification } from '../lib/webpush.js';
 
-// VAPID keys come from Vercel env vars. The private key must never live in
-// the repo: anyone holding it can sign pushes to every subscriber.
-// Generate a pair with `npx web-push generate-vapid-keys`, then set
-// VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (and update VAPID_PUBLIC in
+// VAPID keys come from environment variables (Vercel env or Cloudflare Pages
+// secrets). The private key must never live in the repo: anyone holding it
+// can sign pushes to every subscriber. Set VAPID_PUBLIC_KEY /
+// VAPID_PRIVATE_KEY (and update VAPID_PUBLIC in
 // public/assets/notifications.js to the new public key).
-let vapidReady = false;
-function ensureVapid() {
-  if (vapidReady) return true;
-  const pub  = process.env.VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@homehub.local', pub, priv);
-  vapidReady = true;
-  return true;
+function vapidDetails() {
+  const publicKey  = process.env.VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!publicKey || !privateKey) return null;
+  return { subject: process.env.VAPID_SUBJECT || 'mailto:admin@homehub.local', publicKey, privateKey };
 }
 
 // Resolve the caller from their Supabase session and return their household.
@@ -113,7 +109,8 @@ export default async function handler(req, res) {
     if (String(who.householdId) !== String(household_id)) {
       return res.status(403).json({ error: 'Not a member of that household' });
     }
-    if (!ensureVapid()) {
+    const vapid = vapidDetails();
+    if (!vapid) {
       return res.status(500).json({ error: 'Missing VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY env vars' });
     }
 
@@ -135,9 +132,10 @@ export default async function handler(req, res) {
 
     await Promise.allSettled(subs.map(async sub => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload
+          payload,
+          { vapid, urgency: severity === 'warning' ? 'high' : 'normal' }
         );
         sent++;
       } catch (e) {

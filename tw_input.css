@@ -1,3 +1,10 @@
-@tailwind base;
+/* Layer order for the whole app. Tailwind's reset (preflight) and HomeHub's
+   element defaults sit below Astryx, so Astryx components keep their own
+   look; Tailwind utilities and HomeHub's classes stay unlayered and win. */
+@layer tw-preflight, hub-base, reset, astryx-base, astryx-theme;
+
+@layer tw-preflight {
+  @tailwind base;
+}
 @tailwind components;
 @tailwind utilities;

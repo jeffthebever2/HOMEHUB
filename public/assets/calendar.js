@@ -122,11 +122,40 @@ Hub.calendar = {
   },
 
   /**
+   * On the Cloudflare site, events come from the household's iCal link,
+   * read on the server by /api/calendar. The link itself never reaches here.
+   */
+  async _getFeedEvents(maxResults = 10) {
+    const now = Date.now();
+    if (this._cache && (now - this._cacheTime) < this.CACHE_TTL) return this._cache;
+    try {
+      const res = await fetch(`/api/calendar?max=${Math.max(maxResults, 20)}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('status ' + res.status);
+      const data = await res.json();
+      if (!data.linked) return { error: 'not-linked', notLinked: true };
+      const events = (data.events || []).slice(0, maxResults);
+      this.feedStatus = data.feeds || [];
+      if (!events.length && this.feedStatus.length && this.feedStatus.every((f) => !f.ok)) {
+        return { error: "Couldn't read your calendar link. Check that the iCal address is still current." };
+      }
+      this._cache = events; this._cacheTime = now;
+      try { localStorage.setItem('hub_cached_calendar_events', JSON.stringify({ events, timestamp: now })); } catch (_) {}
+      return events;
+    } catch (e) {
+      console.warn('[Calendar] Feed fetch failed:', e?.message || e);
+      const cached = this._getLocalEventsCache();
+      if (cached) return cached;
+      return { error: "Couldn't reach the calendar right now." };
+    }
+  },
+
+  /**
    * Fetch upcoming events from user's selected calendars
    * @param {number} maxResults - Maximum number of events to fetch per calendar
    * @returns {Array|Object} Array of events or error object
    */
   async getUpcomingEvents(maxResults = 10) {
+    if (window.HOME_HUB_CONFIG?.backend === 'd1') return this._getFeedEvents(maxResults);
     try {
       // Check cache first
       const now = Date.now();
@@ -354,9 +383,22 @@ Hub.calendar = {
       return;
     }
 
+    // On the Cloudflare site there is no Google sign-in yet, so say so plainly
+    // instead of offering a Reconnect button that can't work.
+    const isFeed = window.HOME_HUB_CONFIG?.backend === 'd1';
+
     widget.innerHTML = '<div class="animate-pulse text-gray-400 text-sm">Loading calendar...</div>';
 
-    const events = await this.getUpcomingEvents(15); // Get more events for better organization
+    let events = await this.getUpcomingEvents(15); // Get more events for better organization
+
+    if (events && events.error) { const nx = document.getElementById('dashNext'); if (nx) nx.hidden = true; }
+    if (isFeed && events.error) {
+      const msg = events.notLinked
+        ? 'Add your calendar\'s secret iCal address to show events here.'
+        : events.error;
+      widget.innerHTML = `<div class="rounded-lg p-4 text-center"><p class="text-sm font-medium mb-1">Calendar</p><p class="text-xs text-gray-400 mb-2">${Hub.utils.esc(msg)}</p>${events.notLinked ? '<button onclick="Hub.router.go(\'settings\')" class="text-xs text-blue-400 hover:text-blue-300">How to link it</button>' : '<button onclick="Hub.calendar.refreshCalendar()" class="text-xs text-blue-400 hover:text-blue-300">Try again</button>'}</div>`;
+      return;
+    }
 
     if (events.error) {
       // Check if it's a simple re-auth issue
@@ -364,8 +406,8 @@ Hub.calendar = {
       
       widget.innerHTML = `
         <div class="bg-blue-900 bg-opacity-30 rounded-lg p-4 text-center">
-          <p class="text-2xl mb-2">📅</p>
-          <p class="text-sm font-medium mb-2">Calendar Not Connected</p>
+          
+          <p class="text-sm font-medium mb-2">Calendar not connected</p>
           <p class="text-xs text-gray-400 mb-3">${Hub.utils.esc(events.error)}</p>
           ${needsReauth ? `
             <button onclick="Hub.auth.signInGoogle()" class="btn btn-primary text-xs">
@@ -383,143 +425,136 @@ Hub.calendar = {
     }
 
     if (!events || events.length === 0) {
+      this._renderNextUp([]);
       widget.innerHTML = `
         <div class="text-center py-4">
-          <p class="text-gray-400 text-sm mb-2">📅 No upcoming events</p>
-          <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-blue-400 hover:text-blue-300">
+          <p class="text-gray-400 text-sm mb-2">No upcoming events</p>
+          ${isFeed ? '' : `<button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-blue-400 hover:text-blue-300">
             + Create Event
-          </button>
+          </button>`}
         </div>
       `;
       return;
     }
 
-    // Organize events by time period
+    const byStart = (x) => new Date(x.start.dateTime || x.start.date).getTime();
+    const cached = events.isOfflineCache;
+    events = [...events].sort((x, y) => byStart(x) - byStart(y));
+    events.isOfflineCache = cached;
+    widget.innerHTML = this._agendaHtml(events, isFeed);
+    this._renderNextUp(events);
+  },
+
+  /**
+   * Compact agenda for the home screen: today and tomorrow only, about 5 slim
+   * rows, finished events dropped. "Show N more" opens the rest in place.
+   */
+  _agendaHtml(events, isFeed) {
+    const esc = Hub.utils.esc;
     const now = new Date();
-    const todayEvents = [];
-    const tomorrowEvents = [];
-    const upcomingEvents = [];
-
-    events.forEach(event => {
-      const start = event.start.dateTime || event.start.date;
-      const startDate = new Date(start);
-      
-      if (this._isToday(startDate)) {
-        todayEvents.push(event);
-      } else if (this._isTomorrow(startDate)) {
-        tomorrowEvents.push(event);
-      } else {
-        upcomingEvents.push(event);
-      }
+    // A tablet on the counter has room for a full day; a phone keeps it short.
+    const LIMIT = (window.innerWidth >= 1000 && window.innerHeight >= 700) ? (window.innerHeight >= 800 ? 9 : 7) : 5;
+    const fmt = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const live = events.filter(ev => {
+      const e = ev.end && (ev.end.dateTime || ev.end.date);
+      return ev.start.date && !ev.start.dateTime ? true : !e || new Date(e) > now;
     });
+    const near = live.filter(ev => { const d = new Date(ev.start.dateTime || ev.start.date); return this._isToday(d) || this._isTomorrow(d); });
+    const later = live.filter(ev => !near.includes(ev));
+    const expanded = !!this._agendaOpen;
 
-    // Helper function to render an event
-    const renderEvent = (event, showDate = false) => {
-      const start = event.start.dateTime || event.start.date;
-      const startDate = new Date(start);
-      const timeLabel = event.start.dateTime 
-        ? startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-        : 'All day';
-      
-      const dateLabel = showDate 
-        ? startDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-        : '';
-
-      return `
-        <div class="flex items-center gap-3 py-2 px-3 rounded hover:bg-gray-700 transition-colors">
-          <div class="text-xs font-medium text-blue-400 w-16 flex-shrink-0">
-            ${Hub.utils.esc(timeLabel)}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="font-medium text-sm truncate">${Hub.utils.esc(event.summary || 'Untitled')}</div>
-            ${showDate ? `<div class="text-xs text-gray-500">${Hub.utils.esc(dateLabel)}</div>` : ''}
-          </div>
-        </div>
-      `;
+    const row = (ev) => {
+      const s = new Date(ev.start.dateTime || ev.start.date);
+      const allDay = !ev.start.dateTime;
+      const e = ev.end?.dateTime ? new Date(ev.end.dateTime) : null;
+      const isNow = !allDay && s <= now && (!e || e > now);
+      const span = allDay ? 'All day' : isNow ? 'Now' + (e ? ' – ' + fmt(e) : '') : fmt(s) + (e ? ' – ' + fmt(e) : '');
+      return `<li class="cal-row${isNow ? ' is-now' : ''}${allDay ? ' is-allday' : ''}">
+        <span class="cal-dot" aria-hidden="true"></span>
+        <span class="cal-text">
+          <span class="cal-title">${esc(ev.summary || 'Untitled')}</span>
+          <span class="cal-time">${span}</span>
+        </span>
+      </li>`;
+    };
+    const group = (list) => {
+      const out = []; let key = null;
+      for (const ev of list) {
+        const d = new Date(ev.start.dateTime || ev.start.date);
+        const k = d.toDateString();
+        if (k !== key) {
+          key = k;
+          const label = this._isToday(d) ? 'Today' : this._isTomorrow(d) ? 'Tomorrow'
+            : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+          out.push(`<li class="cal-day">${esc(label)}</li>`);
+        }
+        out.push(row(ev));
+      }
+      return out.join('');
     };
 
-    // Build HTML sections
-    let sectionsHtml = '';
+    let shown, hiddenCount;
+    if (expanded) { shown = live; hiddenCount = 0; }
+    else if (near.length) { shown = near.slice(0, LIMIT); hiddenCount = live.length - shown.length; }
+    else { shown = later.slice(0, 3); hiddenCount = live.length - shown.length; }
 
-    // TODAY section
-    if (todayEvents.length > 0) {
-      sectionsHtml += `
-        <div class="mb-4">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-green-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-green-400">Today</h4>
-            <span class="text-xs text-gray-500">${todayEvents.length} event${todayEvents.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${todayEvents.map(e => renderEvent(e, false)).join('')}
-          </div>
+    const body = shown.length
+      ? `<ul class="cal-list">${!near.length && !expanded ? '<li class="cal-day cal-quiet">Nothing today or tomorrow</li>' : ''}${group(shown)}</ul>`
+      : '<p class="empty">Nothing on the calendar.</p>';
+    const more = hiddenCount > 0
+      ? `<button class="cal-more" onclick="Hub.calendar._toggleAgenda()">Show ${hiddenCount} more</button>`
+      : expanded && live.length > LIMIT ? '<button class="cal-more" onclick="Hub.calendar._toggleAgenda()">Show less</button>' : '';
+    const offline = events.isOfflineCache ? '<span class="agenda-flag">Saved copy</span>' : '';
+    return `<div class="agenda">
+      <div class="card-title"><h2>Calendar${offline}</h2>
+        <div class="agenda-actions">
+          ${isFeed ? '' : '<button onclick="Hub.calendar.createQuickEvent()" class="card-link">Add</button>'}
+          <button onclick="Hub.calendar.refreshCalendar()" class="card-icon" aria-label="Refresh calendar" title="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
         </div>
-      `;
-    }
-
-    // TOMORROW section
-    if (tomorrowEvents.length > 0) {
-      sectionsHtml += `
-        <div class="mb-4">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-blue-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-blue-400">Tomorrow</h4>
-            <span class="text-xs text-gray-500">${tomorrowEvents.length} event${tomorrowEvents.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${tomorrowEvents.map(e => renderEvent(e, false)).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    // COMING UP section (limit to 5 to save space)
-    if (upcomingEvents.length > 0) {
-      const limitedUpcoming = upcomingEvents.slice(0, 5);
-      sectionsHtml += `
-        <div>
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-1 h-4 bg-gray-500 rounded"></div>
-            <h4 class="font-semibold text-sm text-gray-400">Coming Up</h4>
-            <span class="text-xs text-gray-500">${limitedUpcoming.length}${upcomingEvents.length > 5 ? '+' : ''} event${limitedUpcoming.length !== 1 ? 's' : ''}</span>
-          </div>
-          <div class="space-y-1">
-            ${limitedUpcoming.map(e => renderEvent(e, true)).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    // Show message if no events today/tomorrow but have upcoming
-    if (todayEvents.length === 0 && tomorrowEvents.length === 0 && upcomingEvents.length > 0) {
-      sectionsHtml = `
-        <div class="bg-gray-800 bg-opacity-50 rounded-lg p-3 mb-4 text-center">
-          <p class="text-sm text-gray-400">✨ Nothing today or tomorrow</p>
-          <p class="text-xs text-gray-500 mt-1">Your next event is coming up</p>
-        </div>
-      ` + sectionsHtml;
-    }
-
-    const offlineBadge = events.isOfflineCache 
-      ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-900 bg-opacity-40 text-yellow-400 border border-yellow-800 font-normal ml-2">Offline Cache</span>`
-      : '';
-
-    widget.innerHTML = `
-      <div>
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-lg flex items-center">📅 Calendar${offlineBadge}</h3>
-          <div class="flex gap-2">
-            <button onclick="Hub.calendar.createQuickEvent()" class="text-xs text-green-400 hover:text-green-300 font-medium">
-              + Add
-            </button>
-            <button onclick="Hub.calendar.refreshCalendar()" class="text-xs text-blue-400 hover:text-blue-300">
-              Refresh
-            </button>
-          </div>
-        </div>
-        ${sectionsHtml}
       </div>
-    `;
+      ${body}${more}
+    </div>`;
+  },
+
+  _toggleAgenda() {
+    this._agendaOpen = !this._agendaOpen;
+    const w = Hub.utils.$('calendarWidget');
+    if (w && this._nextEvents) w.innerHTML = this._agendaHtml(this._nextEvents, window.HOME_HUB_CONFIG?.backend === 'd1');
+  },
+
+  /** "Next up" on the home screen rail: the next event that hasn't started, with how long until it does. */
+  _renderNextUp(events) {
+    const el = document.getElementById('dashNext');
+    if (!el) return;
+    this._nextEvents = events;
+    if (!this._nextTimer) this._nextTimer = setInterval(() => this._renderNextUp(this._nextEvents), 60000);
+    const now = new Date();
+    const list = Array.isArray(events) ? events : [];
+    const live = list.find(ev => ev.start?.dateTime && new Date(ev.start.dateTime) <= now && ev.end?.dateTime && new Date(ev.end.dateTime) > now);
+    const next = list.find(ev => ev.start?.dateTime && new Date(ev.start.dateTime) > now);
+    const pick = live || next;
+    if (!pick) {
+      el.innerHTML = '<p class="next-label">Next up</p><p class="next-none">Nothing else on the calendar.</p>';
+      el.hidden = false;
+      return;
+    }
+    const s = new Date(pick.start.dateTime);
+    const at = s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const day = this._isToday(s) ? '' : this._isTomorrow(s) ? 'Tomorrow, ' : s.toLocaleDateString('en-US', { weekday: 'short' }) + ', ';
+    let when;
+    if (pick === live) {
+      const e = new Date(pick.end.dateTime);
+      when = 'Now, until ' + e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } else {
+      const mins = Math.round((s - now) / 60000);
+      const rel = mins < 1 ? 'starting now' : mins < 60 ? `in ${mins} min` : mins < 60 * 12 ? `in ${Math.round(mins / 60)} hr` : '';
+      when = day + at + (rel ? ' · ' + rel : '');
+    }
+    el.hidden = false;
+    el.classList.toggle('is-now', pick === live);
+    el.innerHTML = `<p class="next-label">${pick === live ? 'Happening now' : 'Next up'}</p>
+      <p class="next-title">${Hub.utils.esc(pick.summary || 'Untitled')}</p>
+      <p class="next-when">${Hub.utils.esc(when)}</p>`;
   },
 
   /**
@@ -535,7 +570,7 @@ Hub.calendar = {
    */
   showSetupInstructions() {
     alert(
-      '📅 Google Calendar Setup:\n\n' +
+      'Google Calendar setup:\n\n' +
       'Calendar permissions are now requested automatically!\n\n' +
       'If you\'re seeing this message:\n\n' +
       '1. Sign out of Home Hub\n' +

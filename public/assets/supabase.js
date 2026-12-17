@@ -912,4 +912,6 @@ const REFRESH_UNKNOWN = Symbol('REFRESH_UNKNOWN');
       await timed(sb.from('system_logs').insert({ source, service, status, message, latency_ms: latencyMs }).select());
     }
   };
+  // On the Cloudflare site, Access is the login and D1 the database (cfdb.js).
+  if (window.HubCloudflare?.patchAuth) window.HubCloudflare.patchAuth(Hub);
 })();

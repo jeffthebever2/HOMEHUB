@@ -214,10 +214,13 @@ Hub.photos = {
         images = this._placeholders();
       }
     }
-    if (!images.length) {
-      el.innerHTML = '<p class="text-gray-400 text-sm text-center py-8">No photos available.</p>';
+    // Stand-in pictures are only for the standby backdrop; never pass them off as family photos.
+    const real = images.filter(u => !/picsum\.photos/.test(u));
+    if (!real.length) {
+      el.innerHTML = '<p class="dash-off empty">No family photos yet.</p>';
       return;
     }
+    images = real;
 
     const shuffled = [...images].sort(() => Math.random() - 0.5).slice(0, 6);
     el.innerHTML = `
@@ -225,7 +228,7 @@ Hub.photos = {
         ${shuffled.map(url => `
           <div class="aspect-video bg-gray-800 rounded-lg overflow-hidden hover:ring-2 hover:ring-blue-500 transition-all cursor-pointer">
             <img src="${Hub.utils.esc(url)}" alt="Photo" class="w-full h-full object-cover" loading="lazy"
-              onerror="this.parentElement.innerHTML='<div class=\\'flex items-center justify-center h-full text-gray-600\\'>📷</div>'">
+              onerror="this.parentElement.style.display='none'">
           </div>`).join('')}
       </div>`;
   },
@@ -266,7 +269,7 @@ Hub.photos = {
 
     el.classList.remove('hidden');
     el.innerHTML = 'Testing Cloudinary Connection...';
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
 
     try {
       const cfg = window.HOME_HUB_CONFIG?.cloudinary || {};
@@ -295,7 +298,7 @@ Hub.photos = {
     } catch (e) {
       el.innerHTML = `❌ Connection Failed!\n\nError: ${e.message}\n\nHint:\n1. Verify your network connection.\n2. Ensure your serverless functions are deployed.`;
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   },
 
@@ -306,7 +309,7 @@ Hub.photos = {
 
     el.classList.remove('hidden');
     el.innerHTML = 'Initializing Secure Cloudinary Diagnostics...';
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
 
     try {
       const cfg = window.HOME_HUB_CONFIG?.cloudinary || {};
@@ -363,7 +366,7 @@ Hub.photos = {
     } catch (e) {
       el.innerHTML += `\n❌ Diagnostic Error: ${e.message}\n\nHint:\n- Double check your cloudName.\n- Make sure the client browser is online.`;
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   }
 };

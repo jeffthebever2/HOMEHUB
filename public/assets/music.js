@@ -438,7 +438,7 @@ Hub.music = {
       ${bridgeBanner}
 
       <!-- Now playing bar -->
-      <div id="musicNowPlaying" class="card mb-4" style="background:rgba(30,41,59,.8);">
+      <div id="musicNowPlaying" class="card mb-4">
         ${nowPlayingHTML}
       </div>
 
@@ -469,7 +469,7 @@ Hub.music = {
       <div id="musicFavoritesSection">
         ${favs.length > 0 ? this._favoritesHTML(favs) : `
           <div class="card mb-4">
-            <h3 class="font-semibold text-lg mb-2">❤️ Favorites</h3>
+            <h3 class="font-semibold text-lg mb-2">Favorites</h3>
             <p class="text-gray-500 text-sm">Tap the heart on any song to save it here</p>
           </div>
         `}
@@ -509,7 +509,7 @@ Hub.music = {
     if (!s || !s.title) {
       return `
         <div class="flex items-center gap-4">
-          <div style="width:48px;height:48px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>
+          <div style="width:48px;height:48px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
           <div class="flex-1">
             <p class="font-semibold text-gray-400">Waiting for playback…</p>
             <p class="text-xs text-gray-500">Play something in YouTube Music</p>
@@ -525,9 +525,9 @@ Hub.music = {
       <div class="flex items-center gap-4 mb-3">
         ${s.thumbnail ? `
           <img src="${Hub.utils.esc(s.thumbnail)}" alt=""
-            style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+            style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
             onerror="this.style.display='none'">` : `
-          <div style="width:56px;height:56px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>`}
+          <div style="width:56px;height:56px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>`}
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate text-white">${Hub.utils.esc(s.title)}</p>
           <p class="text-xs text-gray-400 truncate">${Hub.utils.esc(s.artist)}${s.album ? ' · ' + Hub.utils.esc(s.album) : ''}</p>
@@ -537,21 +537,17 @@ Hub.music = {
       <div class="flex items-center gap-2 mb-3">
         <span class="text-xs text-gray-500 tabular-nums">${cur}</span>
         <div class="flex-1 h-1 rounded bg-gray-700 overflow-hidden">
-          <div style="width:${progress.toFixed(1)}%;height:100%;background:#8b5cf6;border-radius:9999px;transition:width .8s linear;"></div>
+          <div style="width:${progress.toFixed(1)}%;height:100%;background:var(--special);border-radius:9999px;transition:width .8s linear;"></div>
         </div>
         <span class="text-xs text-gray-500 tabular-nums">${dur}</span>
       </div>
       <!-- Controls -->
       <div class="flex items-center justify-center gap-2">
-        <button onclick="Hub.music._bridgeCmd('prev')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏮</button>
+        <button onclick="Hub.music._bridgeCmd('prev')" class="music-btn" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
         <button onclick="Hub.music._bridgeCmd('togglePlay')"
-          class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1.3rem;">${s.playing ? '⏸' : '▶️'}</button>
-        <button onclick="Hub.music._bridgeCmd('next')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏭</button>
-        <button onclick="Hub.music._bridgeCmd('like')" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;" title="Like">❤️</button>
+          class="music-btn">${s.playing ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>` : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>`}</button>
+        <button onclick="Hub.music._bridgeCmd('next')" class="music-btn" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+        <button onclick="Hub.music._bridgeCmd('like')" class="music-btn" aria-label="Like"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg></button>
       </div>`;
   },
 
@@ -580,8 +576,8 @@ Hub.music = {
     el.innerHTML = `
       <div class="card mb-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-lg">🔍 Results</h3>
-          <button onclick="Hub.music.playAllResults()" class="btn btn-secondary text-sm px-3">▶ Play All</button>
+          <h3 class="font-semibold text-lg">Results</h3>
+          <button onclick="Hub.music.playAllResults()" class="btn btn-secondary text-sm px-3">Play all</button>
         </div>
         <div class="space-y-1">${results.map(t => this._trackRowHTML(t, 'result')).join('')}</div>
       </div>
@@ -595,7 +591,7 @@ Hub.music = {
     const favs = this._getFavorites();
     el.innerHTML = favs.length > 0 ? this._favoritesHTML(favs) : `
       <div class="card mb-4">
-        <h3 class="font-semibold text-lg mb-2">❤️ Favorites</h3>
+        <h3 class="font-semibold text-lg mb-2">Favorites</h3>
         <p class="text-gray-500 text-sm">Tap the heart on any song to save it here</p>
       </div>`;
     this._highlightActive();
@@ -611,8 +607,8 @@ Hub.music = {
     return `
       <div class="card mb-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-lg">❤️ Favorites</h3>
-          <button onclick="Hub.music.playAllFavorites()" class="btn btn-secondary text-sm px-3">▶ Play All</button>
+          <h3 class="font-semibold text-lg">Favorites</h3>
+          <button onclick="Hub.music.playAllFavorites()" class="btn btn-secondary text-sm px-3">Play all</button>
         </div>
         <div class="space-y-1">${favs.map(t => this._trackRowHTML(t, 'fav')).join('')}</div>
       </div>`;
@@ -653,7 +649,7 @@ Hub.music = {
            ${dataAttrs} style="cursor:pointer;"
            onclick="Hub.music._actionFromDataset(this, 'play')">
         <img src="${v(track.thumbnail)}" alt="" loading="lazy"
-          style="width:44px;height:44px;border-radius:.375rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+          style="width:44px;height:44px;border-radius:.375rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
           onerror="this.style.display='none'">
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium truncate ${isActive ? 'text-purple-300' : ''}">${v(track.title)}</p>
@@ -661,13 +657,11 @@ Hub.music = {
         </div>
         <div class="flex items-center gap-1 flex-shrink-0">
           <button onclick="event.stopPropagation();Hub.music._actionFromDataset(this, 'fav')"
-            class="p-1.5 rounded-md hover:bg-white/10 transition-colors"
-            style="background:none;border:none;cursor:pointer;font-size:1rem;line-height:1;"
-            title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">${isFav ? '❤️' : '🤍'}</button>
+            class="music-btn"
+            title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${isFav}">${isFav ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.13-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>`}</button>
           <button onclick="event.stopPropagation();Hub.music._actionFromDataset(this, 'queue')"
-            class="p-1.5 rounded-md hover:bg-white/10 transition-colors"
-            style="background:none;border:none;cursor:pointer;font-size:.85rem;line-height:1;"
-            title="Add to queue">➕</button>
+            class="music-btn"
+            aria-label="Add to queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>`;
   },
@@ -699,7 +693,7 @@ Hub.music = {
     if (!p || p.currentSource !== 'music') {
       return `
         <div class="flex items-center gap-4">
-          <div style="width:48px;height:48px;border-radius:.5rem;background:#1a2535;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🎵</div>
+          <div style="width:48px;height:48px;border-radius:.5rem;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
           <div class="flex-1">
             <p class="font-semibold text-gray-400">No music playing</p>
             <p class="text-xs text-gray-500">Search for a song or pick a favorite</p>
@@ -715,7 +709,7 @@ Hub.music = {
     return `
       <div class="flex items-center gap-4 mb-2">
         <img src="${Hub.utils.esc(p.musicThumbnail || '')}" alt=""
-          style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:#1a2535;"
+          style="width:56px;height:56px;border-radius:.5rem;object-fit:cover;flex-shrink:0;background:var(--surface-2);"
           onerror="this.src='/icons/icon-192.png'">
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate text-white">${Hub.utils.esc(p.title)}</p>
@@ -727,21 +721,17 @@ Hub.music = {
       <div class="flex items-center gap-2 mb-3">
         <span id="musicTimeCurrent" class="text-xs text-gray-500 tabular-nums">0:00</span>
         <div class="flex-1 h-1 rounded bg-gray-700 overflow-hidden">
-          <div id="musicProgressFill" style="width:0%;height:100%;background:#8b5cf6;border-radius:9999px;transition:width .8s linear;"></div>
+          <div id="musicProgressFill" style="width:0%;height:100%;background:var(--special);border-radius:9999px;transition:width .8s linear;"></div>
         </div>
         <span id="musicTimeDuration" class="text-xs text-gray-500 tabular-nums">${p.musicDuration ? this._fmtDuration(p.musicDuration) : '—'}</span>
       </div>
       <!-- Controls -->
       <div class="flex items-center justify-center gap-2">
-        <button onclick="Hub.music.playPrev()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;opacity:${hasPrev ? 1 : 0.3};" ${hasPrev ? '' : 'disabled'}>⏮</button>
+        <button onclick="Hub.music.playPrev()" class="music-btn" style="opacity:${hasPrev ? 1 : 0.3};" ${hasPrev ? '' : 'disabled'} aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
         <button onclick="Hub.player.${p.isPlaying ? 'pause' : 'resume'}()"
-          class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1.3rem;">${isLoading ? '⏳' : p.isPlaying ? '⏸' : '▶️'}</button>
-        <button onclick="Hub.music.playNext()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;opacity:${hasNext ? 1 : 0.3};" ${hasNext ? '' : 'disabled'}>⏭</button>
-        <button onclick="Hub.player.stop()" class="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          style="background:none;border:none;cursor:pointer;font-size:1rem;">⏹</button>
+          class="music-btn">${isLoading ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>` : p.isPlaying ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>` : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>`}</button>
+        <button onclick="Hub.music.playNext()" class="music-btn" style="opacity:${hasNext ? 1 : 0.3};" ${hasNext ? '' : 'disabled'} aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+        <button onclick="Hub.player.stop()" class="music-btn" aria-label="Stop"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
       </div>`;
   },
 

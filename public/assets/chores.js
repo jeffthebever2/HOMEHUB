@@ -77,45 +77,29 @@ Hub.chores = {
       var doneCount = todayAll.length - todayPending.length;
 
       if (todayAll.length === 0) {
-        el.innerHTML = '<p class="text-gray-400 text-sm">No chores yet — add some from the Chores page!</p>';
+        el.innerHTML = '<p class="empty">Nothing on the list for today.</p><button class="card-link dash-add" onclick="Hub.router.go(\'chores\')">Add a chore</button>';
         return;
       }
 
-      // Progress bar
-      var pct = Math.round((doneCount / todayAll.length) * 100);
-      var progressColor = pct === 100 ? 'bg-green-500' : pct >= 50 ? 'bg-blue-500' : 'bg-yellow-500';
-
-      var html = '<div class="mb-3">' +
-        '<div class="flex justify-between text-xs text-gray-400 mb-1">' +
-          '<span>' + doneCount + ' of ' + todayAll.length + ' done</span>' +
-          '<span>' + pct + '%</span>' +
-        '</div>' +
-        '<div class="progress-bar" style="height:0.4rem;">' +
-          '<div class="progress-fill ' + progressColor + '" style="width:' + pct + '%"></div>' +
-        '</div>' +
-      '</div>';
+      // Reminders widget: what's left, said plainly, then the list itself.
+      var html = '<p class="dash-chore-sum"><span class="dash-chore-left">' + todayPending.length + '</span>' +
+        '<span>left · ' + doneCount + ' of ' + todayAll.length + ' done</span></p>';
 
       if (!todayPending.length) {
-        html += '<p class="text-green-400 text-sm font-semibold">✨ All done for today!</p>';
+        html = '<p class="dash-chore-done">All done for today.</p>';
         el.innerHTML = html;
         return;
       }
 
-      html += todayPending.slice(0, 5).map(function (c) {
-        return '<div class="flex items-center justify-between py-3 border-b border-gray-700 last:border-0">' +
-          '<div class="flex-1 min-w-0 pr-3">' +
-            '<p class="text-sm font-semibold truncate">' + Hub.utils.esc(c.title) + '</p>' +
-            '<p class="text-xs text-gray-500">' + Hub.utils.esc(c.category || c.priority || 'General') + '</p>' +
-          '</div>' +
-          '<button onclick="Hub.chores.quickComplete(\'' + c.id + '\')" ' +
-            'class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs rounded-lg font-semibold transition-colors flex-shrink-0">' +
-            'Done' +
-          '</button>' +
-        '</div>';
-      }).join('');
+      html += '<div class="dash-chores">' + todayPending.slice(0, 6).map(function (c) {
+        return '<button class="dash-chore" onclick="Hub.chores.quickComplete(\'' + c.id + '\')" aria-label="Mark ' + Hub.utils.esc(c.title) + ' done">' +
+          '<span class="li-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+          '<span class="dash-chore-title">' + Hub.utils.esc(c.title) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
 
-      if (todayPending.length > 5) {
-        html += '<p class="text-xs text-gray-500 mt-2 text-center">+' + (todayPending.length - 5) + ' more</p>';
+      if (todayPending.length > 6) {
+        html += '<button class="card-link dash-add" onclick="Hub.router.go(\'chores\')">' + (todayPending.length - 6) + ' more</button>';
       }
 
       el.innerHTML = html;
@@ -137,29 +121,28 @@ Hub.chores = {
   /** Ask who completed the chore — returns a Promise<string|null> */
   askWhoDidIt() {
     var self = this;
+    var names = (self.familyMembers || []).filter(Boolean);
+    if (names.length === 1) return Promise.resolve(names[0]);
+    if (!names.length) return Promise.resolve(Hub.state?.user?.name || Hub.state?.user?.email?.split('@')[0] || 'Someone');
     return new Promise(function (resolve) {
       var modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4';
-
+      modal.className = 'modal-overlay who-sheet';
       var cleanup = function (value) { modal.remove(); resolve(value); };
-
       modal.innerHTML =
-        '<div class="bg-gray-800 rounded-xl p-8 max-w-md w-full shadow-2xl border border-gray-700">' +
-          '<h3 class="text-2xl font-bold mb-6 text-center">Who did this chore?</h3>' +
-          '<div class="space-y-3" id="_whoButtons"></div>' +
-          '<button id="_whoCancel" class="w-full mt-4 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-semibold transition-colors">Cancel</button>' +
+        '<div class="card max-w-md w-full" role="dialog" aria-labelledby="_whoTitle">' +
+          '<div class="card-title"><h2 id="_whoTitle">Who did it?</h2></div>' +
+          '<div class="who-grid" id="_whoButtons"></div>' +
+          '<button id="_whoCancel" class="btn btn-secondary w-full" style="margin-top:12px">Cancel</button>' +
         '</div>';
       document.body.appendChild(modal);
-
       var container = modal.querySelector('#_whoButtons');
-      self.familyMembers.forEach(function (name) {
+      names.forEach(function (name) {
         var btn = document.createElement('button');
-        btn.className = 'w-full px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg';
+        btn.className = 'who-btn';
         btn.textContent = name;
         btn.addEventListener('click', function () { cleanup(name); });
         container.appendChild(btn);
       });
-
       modal.querySelector('#_whoCancel').addEventListener('click', function () { cleanup(null); });
       modal.addEventListener('click', function (e) { if (e.target === modal) cleanup(null); });
     });
@@ -173,7 +156,7 @@ Hub.chores = {
     try {
       var chores = await Hub.db.loadChoresWithCompleters(Hub.state.household_id);
       if (!chores.length) {
-        el.innerHTML = '<div class="card text-center"><p class="text-gray-400">No chores yet. Click "+ Add Chore" to create one!</p></div>';
+        el.innerHTML = '<div class="card empty-state"><p class="empty-title">No chores yet</p><p class="empty">Use Add chore to give someone a job for today or for a set day each week.</p></div>';
         return;
       }
 
@@ -200,17 +183,17 @@ Hub.chores = {
         var pending = list.filter(function (c) { return c.status !== 'done'; });
         var done = list.filter(function (c) { return c.status === 'done'; });
         var pct = list.length ? Math.round(done.length / list.length * 100) : 0;
-        var barColor = pct === 100 ? '#16a34a' : pct >= 60 ? '#f59e0b' : '#3b82f6';
+        var barColor = pct === 100 ? 'var(--positive)' : 'var(--accent-text)';
 
         return '<div class="mb-8" data-category="' + Hub.utils.esc(category) + '">' +
           '<div class="flex items-center justify-between mb-2">' +
-            '<h2 class="text-2xl font-bold">' + Hub.utils.esc(category) + '</h2>' +
-            '<span class="text-sm text-gray-400">' + done.length + ' / ' + list.length + ' done</span>' +
+            '<h2 class="chore-group-title">' + Hub.utils.esc(category) + '</h2>' +
+            '<span class="chore-group-count">' + done.length + ' of ' + list.length + ' done</span>' +
           '</div>' +
-          '<div class="rounded-full overflow-hidden mb-4" style="height:6px;background:#1e2d3d;">' +
+          '<div class="rounded-full overflow-hidden mb-4" style="height:6px;background:var(--surface-2);">' +
             '<div data-progress-bar style="width:' + pct + '%;height:100%;background:' + barColor + ';border-radius:9999px;transition:width .5s cubic-bezier(0.34,1.1,0.64,1);"></div>' +
           '</div>' +
-          '<div class="space-y-3">' +
+          '<div class="chore-group">' +
             [].concat(pending, done).map(function (c) { return self._renderChoreCard(c); }).join('') +
           '</div>' +
         '</div>';
@@ -229,16 +212,15 @@ Hub.chores = {
     // SVG animated checkmark: 18×18 viewBox, path draws in on completion
     var checkSvg = `
       <svg class="chore-check-svg" viewBox="0 0 20 20" width="22" height="22"
-           onclick="Hub.chores.toggleChore('${c.id}', ${isDone ? 'false' : 'true'}, this)"
-           style="cursor:pointer;flex-shrink:0;margin-top:2px;">
+           aria-hidden="true" style="flex-shrink:0;margin-top:2px;">
         <circle cx="10" cy="10" r="9"
-          fill="${isDone ? '#16a34a' : 'transparent'}"
-          stroke="${isDone ? '#16a34a' : '#4b5563'}"
+          fill="${isDone ? '#31a24c' : 'transparent'}"
+          stroke="${isDone ? '#31a24c' : '#4e4f50'}"
           stroke-width="1.5"
           style="transition:fill .25s,stroke .25s;"/>
         <path class="check-path" d="M5.5 10.5 L8.5 13.5 L14.5 7"
           fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-          stroke-dasharray="12" stroke-dashoffset="${isDone ? '0' : '12'}"
+          stroke-dasharray="14 14" stroke-dashoffset="${isDone ? '0' : '14'}"
           style="transition:stroke-dashoffset .3s ease-out .05s;"/>
       </svg>`;
 
@@ -254,23 +236,23 @@ Hub.chores = {
     return `<div class="card chore-card${isDone ? ' chore-done' : ''}" data-chore-id="${c.id}"
         style="transition:opacity .3s,background .3s;${isDone ? 'opacity:.65;' : ''}">
       <div class="flex items-start justify-between gap-4">
-        <div class="flex items-start gap-3 flex-1 min-w-0">
+        <div class="chore-hit flex items-start gap-3 flex-1 min-w-0" role="button" tabindex="0"
+             aria-pressed="${isDone}" aria-label="${isDone ? 'Mark not done' : 'Mark done'}: ${Hub.utils.esc(c.title)}"
+             onclick="Hub.chores.toggleChore('${c.id}', ${isDone ? 'false' : 'true'}, this.querySelector('svg'))"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
           ${checkSvg}
           <div class="flex-1 min-w-0">
             <h3 class="${titleClass}" style="${strikeStyle}">${Hub.utils.esc(c.title)}</h3>
             ${c.description ? `<p class="text-gray-400 text-sm mt-1">${Hub.utils.esc(c.description)}</p>` : ''}
             <div class="flex gap-2 mt-2 flex-wrap">
               ${c.recurrence ? `<span class="inline-block px-2 py-0.5 rounded text-xs bg-blue-900 text-blue-300">${Hub.utils.esc(c.recurrence)}</span>` : ''}
-              ${c.category  ? `<span class="inline-block px-2 py-0.5 rounded text-xs bg-gray-700 text-gray-300">${Hub.utils.esc(c.category)}</span>` : ''}
             </div>
-            ${completerName ? `<p class="text-xs text-green-400 mt-1">✓ ${Hub.utils.esc(completerName)}</p>` : ''}
+            ${completerName ? `<p class="chore-by">Done by ${Hub.utils.esc(completerName)}</p>` : ''}
           </div>
         </div>
-        <div class="flex gap-2 flex-shrink-0">
-          <button onclick="Hub.chores.editChore('${c.id}')"
-            class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg font-semibold transition-colors" title="Edit">✏️</button>
-          <button onclick="Hub.chores.remove('${c.id}')"
-            class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm rounded-lg font-semibold transition-colors" title="Delete">🗑️</button>
+        <div class="chore-actions">
+          <button onclick="Hub.chores.editChore('${c.id}')" class="li-x" title="Edit" aria-label="Edit ${Hub.utils.esc(c.title)}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
+          <button onclick="Hub.chores.remove('${c.id}')" class="li-x" title="Delete" aria-label="Delete ${Hub.utils.esc(c.title)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg></button>
         </div>
       </div>
     </div>`;
@@ -297,10 +279,10 @@ Hub.chores = {
 
     // Optimistic UI — instant visual
     if (circle) {
-      circle.setAttribute('fill',   nowDone ? '#16a34a' : 'transparent');
-      circle.setAttribute('stroke', nowDone ? '#16a34a' : '#4b5563');
+      circle.setAttribute('fill',   nowDone ? '#31a24c' : 'transparent');
+      circle.setAttribute('stroke', nowDone ? '#31a24c' : '#4e4f50');
     }
-    if (path) path.style.strokeDashoffset = nowDone ? '0' : '12';
+    if (path) path.style.strokeDashoffset = nowDone ? '0' : '14';
     if (card) {
       card.style.opacity = nowDone ? '0.65' : '1';
       if (nowDone) card.classList.add('chore-done');
@@ -324,8 +306,8 @@ Hub.chores = {
         var name = await this.askWhoDidIt();
         if (!name) {
           // Rollback
-          if (circle) { circle.setAttribute('fill','transparent'); circle.setAttribute('stroke','#4b5563'); }
-          if (path)   path.style.strokeDashoffset = '12';
+          if (circle) { circle.setAttribute('fill','transparent'); circle.setAttribute('stroke','#4e4f50'); }
+          if (path)   path.style.strokeDashoffset = '14';
           if (card)   { card.style.opacity = '1'; card.classList.remove('chore-done'); }
           if (title)  { title.style.textDecoration = ''; title.style.color = ''; }
           return;
@@ -353,7 +335,7 @@ Hub.chores = {
       const pct    = total ? Math.round(done / total * 100) : 0;
       bar.style.transition = 'width .5s cubic-bezier(0.34,1.1,0.64,1)';
       bar.style.width = pct + '%';
-      bar.style.background = pct === 100 ? '#16a34a' : pct >= 60 ? '#f59e0b' : '#3b82f6';
+      bar.style.background = pct === 100 ? '#31a24c' : pct >= 60 ? '#f7b928' : '#2374e1';
     });
   },
 

@@ -133,6 +133,24 @@ Hub.notifications = {
     }
   },
 
+  /** Push state for the Astryx Settings page: off, on, unsupported or blocked. */
+  async settingsState() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'blocked';
+    return (await this.isSubscribed()) ? 'on' : 'off';
+  },
+
+  /** Turn push on or off; returns the new state. */
+  async toggle() {
+    if (await this.isSubscribed()) {
+      await this.unsubscribe();
+      Hub.ui?.toast?.('Weather alerts turned off', 'success');
+    } else if (await this.requestAndSubscribe()) {
+      Hub.ui?.toast?.('Weather alerts turned on', 'success');
+    }
+    return this.settingsState();
+  },
+
   /** Refresh the settings page push status display */
   async refreshSettingsUI() {
     const btn    = document.getElementById('btnPushToggle');

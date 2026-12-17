@@ -293,8 +293,11 @@ Hub.app = {
         const members = await Hub.db.loadMemberNames(Hub.state.household_id);
         Hub.state.members = members; // [{name, email, role}]
         // Keep config.js familyMembers in sync with DB names so old call sites still work
-        if (members.length && window.HOME_HUB_CONFIG) {
-          window.HOME_HUB_CONFIG.familyMembers = members.map(m => m.name).filter(Boolean);
+        // Only replace the family list when the database actually has names;
+        // members saved without a name used to leave the chore picker empty.
+        const named = members.map(m => m.name).filter(Boolean);
+        if (named.length && window.HOME_HUB_CONFIG) {
+          window.HOME_HUB_CONFIG.familyMembers = named;
         }
       } catch (e) {
         console.warn('[Auth] Member names load failed:', e.message);
@@ -355,6 +358,10 @@ Hub.app = {
 
   /** Called by router BEFORE switching away from a page */
   onPageLeave(page) {
+    // Close any pop-up sheet so it can't sit over the next page (or standby).
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => {
+      if (m.id === 'noteComposer' || m.dataset.closeOnNav !== 'false') m.classList.add('hidden');
+    });
     switch (page) {
       case 'admin':   Hub.control?.onLeave?.();        break;
       case 'standby': Hub.standby?.onLeave?.();        break;
@@ -400,6 +407,7 @@ Hub.app = {
       case 'control':   Hub.siteControl?.load?.(); break;
       case 'admin':     Hub.control?.load?.(); break;
       case 'grocery':   Hub.grocery?.onEnter?.(); break;
+      case 'tools':     Hub.tools?.render?.(); break;
     }
   },
 
@@ -418,6 +426,7 @@ Hub.app = {
     this._loadDashboardWeather();
     Hub.calendar?.renderDashboard?.().catch(() => {});
     Hub.treats?.renderDashboardWidget?.().catch(() => {});
+    Hub.tools?.renderDashboard?.();
     Hub.photos?.renderDashboardWidget?.().catch(() => {});
     Hub.player?.updateUI?.();
     this._loadChoreLeaderboard().catch(() => {});
@@ -478,7 +487,28 @@ Hub.app = {
     } catch (e) { el.innerHTML = '<div class="card"><p class="text-red-400">Unable to reach health endpoint</p></div>'; }
   },
 
+  /** Values the Settings page shows. The Astryx Settings page (ui/) reads this. */
+  settingsValues() {
+    const s   = Hub.state.settings || {};
+    const cfg = window.HOME_HUB_CONFIG || {};
+    return {
+      location_name:       s.location_name || cfg.defaultLocation?.name || '',
+      location_lat:        s.location_lat  ?? cfg.defaultLocation?.lat ?? '',
+      location_lon:        s.location_lon  ?? cfg.defaultLocation?.lon ?? '',
+      standby_timeout_min: s.standby_timeout_min || 10,
+      quiet_hours_start:   s.quiet_hours_start || '22:00',
+      quiet_hours_end:     s.quiet_hours_end   || '07:00',
+      selected_calendars:  s.selected_calendars || ['primary'],
+      isAdmin:             Hub.state.userRole === 'admin',
+    };
+  },
+
   _loadSettingsForm() {
+    // The Astryx Settings page loads its own values when it is mounted.
+    if (document.documentElement.classList.contains('has-astryx-settings')) {
+      window.dispatchEvent(new CustomEvent('hub:settings-open'));
+      return;
+    }
     const s   = Hub.state.settings || {};
     const cfg = window.HOME_HUB_CONFIG || {};
     Hub.utils.$('settingLocationName').value  = s.location_name     || cfg.defaultLocation?.name || '';
@@ -517,7 +547,7 @@ Hub.app = {
     if (adminBtnEl) {
       if (Hub.state.userRole === 'admin') {
         adminBtnEl.innerHTML = `<button onclick="Hub.router.go('admin')"
-          class="btn btn-primary px-6 py-3 text-base font-bold" style="background:#dc2626;">
+          class="btn btn-primary px-6 py-3 text-base font-bold" style="background:var(--negative);">
           Open Admin →
         </button>`;
       } else {
@@ -560,7 +590,7 @@ Hub.app = {
 
     const saved = Hub.state?.settings?.selected_calendars || ['primary'];
     container.innerHTML = calendars.map(cal => {
-      const colorStyle = cal.backgroundColor ? `background:${cal.backgroundColor}` : 'background:#3b82f6';
+      const colorStyle = cal.backgroundColor ? `background:${cal.backgroundColor}` : 'background:var(--accent)';
       return `<label class="flex items-center gap-3 p-2 rounded hover:bg-gray-700 cursor-pointer">
         <input type="checkbox" class="calendar-checkbox w-4 h-4" data-calendar-id="${Hub.utils.esc(cal.id)}" ${saved.includes(cal.id)?'checked':''}>
         <div class="w-3 h-3 rounded-full flex-shrink-0" style="${colorStyle}"></div>
@@ -571,27 +601,40 @@ Hub.app = {
   },
 
   async _saveSettings() {
-    if (!Hub.state.user || !Hub.state.household_id) return;
-
     const selectedCalendars = [];
     document.querySelectorAll('.calendar-checkbox:checked').forEach(cb => selectedCalendars.push(cb.dataset.calendarId));
+    return this.saveSettingsValues({
+      location_name:       Hub.utils.$('settingLocationName')?.value ?? '',
+      location_lat:        Hub.utils.$('settingLat')?.value,
+      location_lon:        Hub.utils.$('settingLon')?.value,
+      standby_timeout_min: Hub.utils.$('settingIdleTimeout')?.value,
+      quiet_hours_start:   Hub.utils.$('settingQuietStart')?.value,
+      quiet_hours_end:     Hub.utils.$('settingQuietEnd')?.value,
+      selected_calendars:  selectedCalendars,
+    });
+  },
+
+  /** Save settings from plain values. Returns true when the database took them. */
+  async saveSettingsValues(v) {
+    if (!Hub.state.user || !Hub.state.household_id) return false;
 
     // Photo sources are hardcoded in config.js now — no settings to save.
     // Legacy DB columns are preserved (set to whatever's already in state)
     // so older rows don't get overwritten with null.
     const legacy = Hub.state.settings || {};
+    const selectedCalendars = Array.isArray(v.selected_calendars) ? v.selected_calendars.filter(Boolean) : [];
 
     const payload = {
-      location_name:              Hub.utils.$('settingLocationName').value.trim(),
-      location_lat:               parseFloat(Hub.utils.$('settingLat').value) || 40.029059,
-      location_lon:               parseFloat(Hub.utils.$('settingLon').value) || -82.863462,
-      standby_timeout_min:        parseInt(Hub.utils.$('settingIdleTimeout').value) || 10,
-      quiet_hours_start:          Hub.utils.$('settingQuietStart').value || '22:00',
-      quiet_hours_end:            Hub.utils.$('settingQuietEnd').value   || '07:00',
+      location_name:              String(v.location_name || '').trim(),
+      location_lat:               parseFloat(v.location_lat) || 40.029059,
+      location_lon:               parseFloat(v.location_lon) || -82.863462,
+      standby_timeout_min:        parseInt(v.standby_timeout_min) || 10,
+      quiet_hours_start:          v.quiet_hours_start || '22:00',
+      quiet_hours_end:            v.quiet_hours_end   || '07:00',
       immich_base_url:            legacy.immich_base_url || '',
       immich_api_key:             legacy.immich_api_key  || '',
       immich_album_id:            legacy.immich_album_id || '',
-      selected_calendars:         selectedCalendars.length > 0 ? selectedCalendars : ['primary'],
+      selected_calendars:         selectedCalendars.length > 0 ? selectedCalendars : (legacy.selected_calendars || ['primary']),
       photo_provider:             legacy.photo_provider  || 'mixed',
       imgur_album_id:             legacy.imgur_album_id  || ''
     };
@@ -603,11 +646,13 @@ Hub.app = {
       Hub.ai._cache      = null;
       Hub.calendar._cache = null;
       if (selectedCalendars.length > 0) localStorage.setItem('selected_calendars', JSON.stringify(selectedCalendars));
-      Hub.ui.toast('Settings saved!', 'success');
+      Hub.ui.toast('Settings saved', 'success');
       Hub.router.go('dashboard');
+      return true;
     } catch (e) {
       console.error('[Settings] Save error:', e.message);
       Hub.ui.toast('Saved locally (DB sync failed — will retry on next load)', 'error');
+      return false;
     }
   },
 
@@ -697,34 +742,67 @@ Hub.app = {
     };
   },
 
+  // ── Idle → standby ─────────────────────────────────────────
+  // Idle is measured from the last real touch, key or mouse move, and checked
+  // on a slow tick, so a throttled or frozen setTimeout can't lose it.
+  _lastActivity: Date.now(),
+  _idleTick: null,
+  _wakeLock: null,
+
   _startIdleTimer() {
-    // Only bind activity listeners once — prevents stacking on re-login
     if (!this._idleListenersBound) {
       this._idleListenersBound = true;
-      const debouncedReset = this._debounce(() => this._resetIdleTimer(), APP_CONFIG.IDLE_DEBOUNCE_MS);
-      ['mousedown','mousemove','keypress','scroll','touchstart'].forEach(ev =>
-        window.addEventListener(ev, debouncedReset, { passive: true })
-      );
+      const mark = (e) => { if (e && e.isTrusted === false) return; this._lastActivity = Date.now(); };
+      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev =>
+        window.addEventListener(ev, mark, { passive: true, capture: true }));
+      // A mouse that only jitters a pixel or two (or a touch screen's fake
+      // mousemove) must not keep the screen awake forever.
+      let lx = null, ly = null;
+      window.addEventListener('mousemove', (e) => {
+        if (!e.isTrusted) return;
+        if (lx !== null && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) < 12) return;
+        lx = e.clientX; ly = e.clientY; mark(e);
+      }, { passive: true, capture: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        this._keepScreenOn();
+        this._checkIdle();
+      });
     }
-    this._resetIdleTimer();
+    this._lastActivity = Date.now();
+    clearInterval(this._idleTick);
+    this._idleTick = setInterval(() => this._checkIdle(), 5000);
+    this._keepScreenOn();
   },
 
-  _resetIdleTimer() {
-    if (this._idleTimer) clearTimeout(this._idleTimer);
-    if (Hub.router?.current === 'standby') return;
+  _idleTimeoutMs() {
+    const s = Hub.state?.settings || {};
+    const normal = (Number(s.standby_timeout_min) || 10) * 60 * 1000;
+    // During quiet hours, dim within 2 minutes regardless of the setting.
+    const quiet = Hub.standby?._isQuietHours?.() || false;
+    return quiet ? Math.min(normal, 2 * 60 * 1000) : normal;
+  },
+
+  _checkIdle() {
+    if (document.hidden) return;
     if (!Hub.state?.user) return;
+    if (Hub.router?.current === 'standby') return;
+    if (Date.now() - this._lastActivity >= this._idleTimeoutMs()) Hub.router.go('standby');
+  },
 
-    const s = Hub.state.settings || {};
-    const normalTimeout = ((s.standby_timeout_min) || 10) * 60 * 1000;
+  // Kept for callers (page changes): counts as activity.
+  _resetIdleTimer() { this._lastActivity = Date.now(); },
 
-    // During quiet hours: use 2-minute idle timeout regardless of setting
-    // so the screen dims quickly at night without user interaction
-    const isQuiet = Hub.standby?._isQuietHours?.() || false;
-    const timeout = isQuiet ? Math.min(normalTimeout, 2 * 60 * 1000) : normalTimeout;
-
-    this._idleTimer = setTimeout(() => {
-      if (Hub.router.current !== 'standby' && Hub.state.user) Hub.router.go('standby');
-    }, timeout);
+  // Hold a screen wake lock while HomeHub is visible, so the tablet's own
+  // screen timeout doesn't turn the display off before standby can start.
+  async _keepScreenOn() {
+    if (!('wakeLock' in navigator) || document.hidden) return;
+    if (this._wakeLock && !this._wakeLock.released) return;
+    try {
+      this._wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {
+      console.warn('[Idle] Screen wake lock not available:', e.message);
+    }
   },
 
   /**
@@ -784,17 +862,17 @@ Hub.app = {
       const data = await Hub.db.loadChoreLeaderboard(Hub.state.household_id, 7);
 
       if (!data.length) {
-        el.innerHTML = '<p class="text-gray-400 text-sm">No chores completed yet this week.</p>';
+        el.innerHTML = '<p class="empty">Nobody has finished a chore this week yet.</p>';
         return;
       }
 
-      const medals = ['🥇','🥈','🥉'];
+      const medals = [];
       const max    = data[0].count;
 
       el.innerHTML = data.map((entry, i) => {
         const pct   = max > 0 ? Math.round((entry.count / max) * 100) : 0;
         const medal = medals[i] || '';
-        const bar   = i === 0 ? 'bg-yellow-500' : i === 1 ? 'bg-gray-400' : i === 2 ? 'bg-orange-400' : 'bg-blue-600';
+        const bar   = i === 0 ? 'lb-lead' : 'lb-rest';
         return `
           <div class="flex items-center gap-3 mb-3 last:mb-0">
             <span class="text-lg w-6 text-center flex-shrink-0">${medal || `<span class="text-gray-600 text-sm font-bold">${i+1}</span>`}</span>
@@ -803,7 +881,7 @@ Hub.app = {
                 <span class="text-sm font-semibold">${Hub.utils.esc(entry.name)}</span>
                 <span class="text-xs text-gray-400">${entry.count} done</span>
               </div>
-              <div class="rounded-full overflow-hidden" style="height:5px;background:#1e2d3d;">
+              <div class="rounded-full overflow-hidden" style="height:5px;background:var(--surface-2);">
                 <div class="${bar} rounded-full" style="width:${pct}%;height:100%;transition:width .6s ease;"></div>
               </div>
             </div>

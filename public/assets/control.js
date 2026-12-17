@@ -15,6 +15,24 @@ Hub.control = {
     this.startAutoResetChecker?.();
     this._trackFPS();
     this._hookEventLog();
+    this._bindLogoAdmin();
+  },
+
+  _bindLogoAdmin() {
+    const logo = document.getElementById('homeHubLogo');
+    if (!logo || logo.dataset.adminBound === 'true') return;
+    logo.dataset.adminBound = 'true';
+    let count = 0, started = 0, lastTap = 0;
+    logo.addEventListener('click', () => {
+      const now = Date.now();
+      if (Hub.state?.userRole !== 'admin') { count = 0; return; }
+      if (now - lastTap > 2500 || now - started > 15000) { count = 0; started = now; }
+      lastTap = now;
+      if (++count !== 10) return;
+      count = 0;
+      this._activeTab = 'system';
+      Hub.router.go('admin');
+    });
   },
 
   load() {
@@ -40,6 +58,7 @@ Hub.control = {
   // ── Tab switching ──────────────────────────────────────────
 
   switchTab(tab) {
+    if (Hub.state?.userRole !== 'admin') return;
     this._activeTab = tab;
 
     // Update tab button styles
@@ -290,6 +309,16 @@ Hub.control = {
   _tabSystem() {
     const kioskCmd = `chromium-browser --app=${location.origin}/#/dashboard --start-fullscreen --noerrdialogs --disable-infobars`;
     return `
+      <div class="card mb-4" style="border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.06);">
+        <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;justify-content:space-between;">
+          <div style="flex:1;min-width:200px;">
+            <h3 class="font-bold" style="font-size:17px;color:#f7c875;margin:0 0 5px;">Emergency exit</h3>
+            <p class="text-gray-400 text-sm" style="margin:0;">Temporarily leave fullscreen and return to the Linux desktop. HomeHub automatically resumes after 10 minutes, or use the desktop shortcut to return sooner.</p>
+          </div>
+          <a href="https://manage.scotthome.xyz/#maintenance" class="btn btn-secondary" style="color:#f7c875;border-color:rgba(245,158,11,.45);text-decoration:none;white-space:nowrap;">Open protected exit controls</a>
+        </div>
+        <a href="https://manage.scotthome.xyz/" class="card-link" style="display:inline-block;margin-top:12px;">Open device management</a>
+      </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
         ${this._tile('⛶','Fullscreen','Enter kiosk mode','Hub.ui.enterFullscreen()')}
         ${this._tile('✕','Exit Fullscreen','Return to window','Hub.ui.exitFullscreen()')}
@@ -334,7 +363,7 @@ Hub.control = {
         <input type="range" min="0" max="1" step="0.05"
           value="${Hub.player?.state?.volume ?? 0.7}"
           oninput="Hub.player?.setVolume(parseFloat(this.value));document.getElementById('adminVolVal').textContent=Math.round(this.value*100)+'%'"
-          class="flex-1" style="accent-color:#3b82f6;">
+          class="flex-1" style="accent-color:var(--accent);">
         <span id="adminVolVal" class="text-sm w-10 text-right">${Math.round((Hub.player?.state?.volume ?? 0.7)*100)}%</span>
       </div>
     </div>
@@ -430,7 +459,7 @@ Hub.control = {
       <span class="text-sm text-gray-400 w-28 flex-shrink-0">${label}</span>
       <input type="range" id="admin_${id}" min="${min}" max="${max}" value="${val}"
         oninput="${oninput};document.getElementById('adminV_${id}').textContent=this.value"
-        class="flex-1" style="accent-color:#3b82f6;">
+        class="flex-1" style="accent-color:var(--accent);">
       <span id="adminV_${id}" class="text-xs w-8 text-right text-gray-400">${val}</span>
     </div>`;
   },

@@ -20,6 +20,7 @@ Hub.treats = {
     if (this._db) return true;
     const cfg = window.HOME_HUB_CONFIG?.firebase;
     if (!cfg?.apiKey) { console.warn('[Treats] Firebase config missing'); return false; }
+    if (typeof firebase === 'undefined') { console.warn('[Treats] Firebase did not load'); return false; }
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     this._db = firebase.database();
     return true;
@@ -45,7 +46,7 @@ Hub.treats = {
 
   async _renderPage() {
     if (!this._ensureDb()) {
-      this._setPageError('Firebase not configured');
+      this._setPageError("The dog tracker isn't connected yet.", 'Add the Firebase settings to turn it on.');
       return;
     }
     try {
@@ -53,16 +54,17 @@ Hub.treats = {
       this._renderFromData(snap.val(), 'page');
     } catch (e) {
       console.error('[Treats] Page load error:', e);
-      this._setPageError('Error loading data');
+      this._setPageError("Barker's log couldn't load.", 'Check the connection and open this page again.');
     }
   },
 
   _renderFromData(data, target) {
     if (!data?.settings) {
-      if (target === 'page') this._setPageError('No dog data in Firebase. Set up familyData/settings first.');
+      if (target === 'page') this._setPageError('No dog set up yet.', 'Add Barker\'s daily goal in Firebase to start tracking.');
       return;
     }
 
+    ['todayTreats', 'weekHistory'].forEach(id => { const c = document.getElementById(id)?.closest('.card'); if (c) c.hidden = false; });
     const { dogName = 'Barker', goalKcal = 1800, cups = 0, kcalPerCup = 0 } = data.settings;
     const items        = Array.isArray(data.items) ? data.items : [];
     const foodCal      = cups * kcalPerCup;
@@ -72,7 +74,7 @@ Hub.treats = {
     const remaining    = goalKcal - totalCal;
 
     // Colour ramp: green → amber → red
-    const ringColor = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : pct >= 60 ? '#fb923c' : '#22c55e';
+    const ringColor = pct >= 100 ? '#e41e3f' : pct >= 80 ? '#f7b928' : pct >= 60 ? '#f5793b' : '#31a24c';
     const r = 52, circ = +(2 * Math.PI * r).toFixed(3);
 
     // ── Calorie ring ────────────────────────────────────────
@@ -80,7 +82,7 @@ Hub.treats = {
       <div class="flex items-center gap-6">
         <div class="relative flex-shrink-0" style="width:128px;height:128px;">
           <svg width="128" height="128" style="transform:rotate(-90deg);">
-            <circle cx="64" cy="64" r="${r}" fill="none" stroke="#1e2d3d" stroke-width="12"/>
+            <circle cx="64" cy="64" r="${r}" fill="none" stroke="#3a3b3c" stroke-width="12"/>
             <circle id="calorieRingArc" cx="64" cy="64" r="${r}" fill="none"
               stroke="${ringColor}" stroke-width="12" stroke-linecap="round"
               stroke-dasharray="${circ}" stroke-dashoffset="${circ}"
@@ -153,7 +155,7 @@ Hub.treats = {
           <div class="flex items-center gap-4">
             <div class="relative flex-shrink-0" style="width:80px;height:80px;">
               <svg width="80" height="80" style="transform:rotate(-90deg);">
-                <circle cx="40" cy="40" r="32" fill="none" stroke="#1e2d3d" stroke-width="8"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#3a3b3c" stroke-width="8"/>
                 <circle cx="40" cy="40" r="32" fill="none" stroke="${ringColor}" stroke-width="8"
                   stroke-linecap="round"
                   stroke-dasharray="${+(2*Math.PI*32).toFixed(3)}"
@@ -208,7 +210,7 @@ Hub.treats = {
       <h3 class="font-bold mb-3 text-lg">Today's Summary</h3>
       <div class="flex items-center gap-3">
         <span class="text-xs text-gray-400 w-16 text-right">Today</span>
-        <div class="flex-1 rounded-full overflow-hidden" style="height:.5rem;background:#1e2d3d;">
+        <div class="flex-1 rounded-full overflow-hidden" style="height:.5rem;background:var(--surface-2);">
           <div class="${barColor} rounded-full" style="width:${pct}%;height:100%;transition:width .6s ease;"></div>
         </div>
         <span class="text-xs text-gray-400 w-20">${total} / ${goalKcal} cal</span>
@@ -216,11 +218,16 @@ Hub.treats = {
       <p class="text-xs text-gray-600 mt-3">Per-day history available once daily archiving is enabled.</p>`;
   },
 
-  _setPageError(msg) {
-    const ids = ['calorieProgress', 'todayTreats', 'weekHistory'];
-    ids.forEach(id => {
+  _setPageError(title, hint = '') {
+    const esc = Hub.utils.esc;
+    const main = document.getElementById('calorieProgress');
+    if (main) main.innerHTML = `<div class="empty-state"><svg class="wx-ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="9" r="1.8"/><circle cx="10" cy="5.5" r="1.8"/><circle cx="14" cy="5.5" r="1.8"/><circle cx="17.5" cy="9" r="1.8"/><path d="M12 11.5c-2.6 0-5 2.7-5 5.2 0 1.6 1.2 2.3 2.6 2.3 1 0 1.6-.5 2.4-.5s1.4.5 2.4.5c1.4 0 2.6-.7 2.6-2.3 0-2.5-2.4-5.2-5-5.2z"/></svg><p class="empty-title">${esc(title)}</p>${hint ? `<p class="empty-hint">${esc(hint)}</p>` : ''}</div>`;
+    ['todayTreats', 'weekHistory'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = `<p class="text-gray-400 text-sm">${Hub.utils.esc(msg)}</p>`;
+      if (!el) return;
+      el.innerHTML = '';
+      const card = el.closest('.card');
+      if (card && !card.contains(main)) card.hidden = true;
     });
   },
 
@@ -331,7 +338,7 @@ Hub.treats = {
     const el = Hub.utils.$('dogStatusWidget');
     if (!el) return;
     if (!this._ensureDb()) {
-      el.innerHTML = '<p class="text-gray-400 text-sm">Firebase not configured</p>';
+      el.innerHTML = '<p class="dash-off empty">The dog tracker isn\'t set up.</p>';
       return;
     }
     try {

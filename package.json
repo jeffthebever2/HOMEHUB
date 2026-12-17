@@ -5,12 +5,16 @@
   "scripts": {
     "build:css": "tailwindcss -i tw_input.css -o public/assets/tailwind.css --minify",
     "build:css:watch": "tailwindcss -i tw_input.css -o public/assets/tailwind.css --watch",
+    "build:ui": "vite build --config ui/vite.config.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "tailwindcss": "^3"
-  },
-  "dependencies": {
-    "web-push": "^3.6.7"
+    "@astryxdesign/core": "^0.7.25",
+    "@astryxdesign/theme-neutral": "^0.7.25",
+    "@stylexjs/stylex": "^0.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^3",
+    "vite": "^6.4.6"
   }
 }
