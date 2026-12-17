@@ -185,7 +185,7 @@ Hub.ui = {
   /** Update dashboard date */
   updateDashboardDate() {
     const el = Hub.utils.$('dashboardDate');
-    if (el) el.textContent = Hub.utils.formatDate(new Date());
+    if (el) el.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   },
 
   /** Update dashboard greeting with household name */

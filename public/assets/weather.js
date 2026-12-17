@@ -309,31 +309,43 @@ Hub.weather = {
   async renderDashboard() {
     const el = Hub.utils.$('dashboardWeather');
     if (!el) return;
-    if (!el.querySelector('.wx-strip')) el.innerHTML = '<div class="skeleton skeleton-text" style="width:70%"></div>';
+    if (!el.querySelector('.wxw')) el.innerHTML = '<div class="skeleton skeleton-text" style="width:70%"></div>';
 
     const aggregate  = await this.fetchAggregate();
     const n = this.normalize(aggregate);
 
     if (n?.current && n.current.temp_f != null) {
       const esc = Hub.utils.esc;
-      const hours = (n.hourly || []).slice(0, 5).map(h => {
-        const hr = new Date(h.time).toLocaleTimeString('en-US', { hour: 'numeric', hour12: true }).replace(' ', '').replace('M', '').toLowerCase();
-        return `<li><span class="wx-h-time">${hr}</span>${this.svgIcon(h.code, 18)}<span class="wx-h-temp">${h.temp_f ?? '--'}°</span></li>`;
+      // Apple's medium Weather widget: place and temperature on the left,
+      // condition and high/low on the right, then the next hours in columns.
+      const hours = (n.hourly || []).slice(0, 6).map((h, i) => {
+        const hr = i === 0 ? 'Now' : new Date(h.time).toLocaleTimeString('en-US', { hour: 'numeric', hour12: true }).replace(':00', '');
+        return `<li><span class="wxw-h">${esc(hr)}</span>${this.svgIcon(h.code, 20)}<span class="wxw-t">${h.temp_f ?? '--'}°</span></li>`;
       }).join('');
-      const hi = n.today?.high_f, lo = n.today?.low_f, rain = n.today?.precip_chance;
+      const hi = n.today?.high_f, lo = n.today?.low_f;
+      const place = String(Hub.utils.getLocation?.().name || '').split(',')[0].trim() || 'Home';
+      const nowMs = Date.now();
+      const rise = n.today?.sunrise ? new Date(n.today.sunrise).getTime() : null;
+      const set = n.today?.sunset ? new Date(n.today.sunset).getTime() : null;
+      const night = rise && set ? (nowMs < rise || nowMs > set) : (new Date().getHours() < 7 || new Date().getHours() >= 18);
+      const code = n.current.weather_code ?? 0;
+      const sky = code >= 95 ? 'storm' : code >= 51 ? 'wet' : code >= 2 ? 'cloud' : 'clear';
+      el.dataset.sky = (night ? 'night-' : 'day-') + sky;
       el.innerHTML = `
-        <div class="wx-strip">
-          <div class="wx-now">
-            ${this.svgIcon(n.current.weather_code, 34)}
-            <span class="wx-temp">${n.current.temp_f}°</span>
-            <span class="wx-desc"><span>${esc(n.current.condition)}</span><span class="wx-sub">${rain ? `${rain}% ${hi != null && hi <= 36 ? 'snow' : 'rain'}` : 'Dry'} · feels ${n.current.feels_like_f}°</span></span>
+        <div class="wxw">
+          <div class="wxw-top">
+            <div class="wxw-left">
+              <p class="wxw-place">${esc(place)}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z" fill="currentColor"/></svg></p>
+              <p class="wxw-temp">${n.current.temp_f}°</p>
+            </div>
+            <div class="wxw-right">
+              ${this.svgIcon(code, 22)}
+              <p class="wxw-cond">${esc(n.current.condition || '')}</p>
+              <p class="wxw-hl">H:${hi ?? '--'}° L:${lo ?? '--'}°</p>
+            </div>
           </div>
-          <div class="wx-day">
-            <span>${hi ?? '--'}°</span>
-            <span class="wx-lo">${lo ?? '--'}°</span>
-          </div>
-        </div>
-        ${hours ? `<ul class="wx-hours" aria-label="Next hours">${hours}</ul>` : ''}`;
+          ${hours ? `<ul class="wxw-hours" aria-label="Next hours">${hours}</ul>` : ''}
+        </div>`;
       return;
     }
 

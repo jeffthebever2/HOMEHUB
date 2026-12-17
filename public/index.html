@@ -53,24 +53,6 @@
   <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-  <!-- Liquid Glass lens: bends the backdrop near a glass edge (Chromium only; see assets/apple.css) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='%23000'/%3E%3Cstop offset='.14' stop-color='%23800000'/%3E%3Cstop offset='.86' stop-color='%23800000'/%3E%3Cstop offset='1' stop-color='%23f00'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000'/%3E%3Cstop offset='.14' stop-color='%23008000'/%3E%3Cstop offset='.86' stop-color='%23008000'/%3E%3Cstop offset='1' stop-color='%230f0'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23x)'/%3E%3Crect width='100' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </svg>
-  <script>
-    /* Refraction needs SVG filters in backdrop-filter, which only Chromium draws. */
-    (function () {
-      try {
-        var b = (navigator.userAgentData && navigator.userAgentData.brands) || [];
-        var chromium = b.some(function (x) { return /Chromium|Google Chrome|Microsoft Edge/.test(x.brand); });
-        if (chromium && CSS.supports('backdrop-filter', 'blur(1px)')) document.documentElement.classList.add('lg-refract');
-      } catch (e) {}
-    })();
-  </script>
   <div id="hub-shell"></div>
   <div id="app">
     <!-- Banner spacer — height managed by JS to push content below alert banner -->
@@ -212,22 +194,22 @@
                 <button id="btnSignOut" class="icon-btn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
               </div>
             </div>
-            <p class="hub-clock" id="dashClock" aria-live="off">--:--</p>
             <p class="hub-date" id="dashboardDate"></p>
+            <p class="hub-clock" id="dashClock" aria-live="off">--:--</p>
             <p class="hub-greeting" id="dashboardGreeting"></p>
 
             <div id="dashNext" class="next-up" aria-live="polite" hidden></div>
-
-            <div class="today-weather" role="button" tabindex="0" aria-label="Weather, open the forecast" onclick="Hub.router.go('weather')" onkeydown="if(event.key==='Enter')Hub.router.go('weather')">
-              <div id="dashboardWeather">
-                <div class="skeleton skeleton-text" style="width:80%"></div>
-              </div>
-            </div>
 
             <div class="today-quick">
               <button class="quick" onclick="Hub.tools?.openTimerSheet?.()"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Timer</span></button>
               <button class="quick" onclick="Hub.tools?.openNoteComposer?.()"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M15 20v-5h5M8 9h8M8 13h4"/></svg><span>Note</span></button>
               <button class="quick" onclick="Hub.router.go('grocery')"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span>Grocery</span></button>
+            </div>
+          </section>
+
+          <section class="today-weather" role="button" tabindex="0" aria-label="Weather, open the forecast" onclick="Hub.router.go('weather')" onkeydown="if(event.key==='Enter')Hub.router.go('weather')">
+            <div id="dashboardWeather">
+              <div class="skeleton skeleton-text" style="width:80%"></div>
             </div>
           </section>
 
@@ -1072,6 +1054,7 @@
   <script src="assets/music.js"></script>
   <script src="assets/notifications.js"></script>
   <script src="assets/tools.js"></script>
+  <script src="assets/liquid-glass.js"></script>
   <script src="assets/app.js"></script>
   <script type="module" src="ui/hub-ui.js"></script>
 

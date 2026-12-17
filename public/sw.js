@@ -7,8 +7,8 @@
 //   - Images: cache-first with 7-day TTL
 // ============================================================
 
-const CACHE_NAME  = 'homehub-v22';
-const CACHE_SHELL = 'homehub-shell-v22';
+const CACHE_NAME  = 'homehub-v23';
+const CACHE_SHELL = 'homehub-shell-v23';
 
 // Static app-shell assets to pre-cache on install
 const SHELL_URLS = [
@@ -22,6 +22,7 @@ const SHELL_URLS = [
   '/ui/hub-ui.css',
   '/ui/hub-ui.js',
   '/assets/tools.js',
+  '/assets/liquid-glass.js',
   '/assets/utils.js',
   '/assets/cfdb.js',
   '/assets/supabase.js',

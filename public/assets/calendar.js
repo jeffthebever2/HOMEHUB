@@ -452,8 +452,9 @@ Hub.calendar = {
   _agendaHtml(events, isFeed) {
     const esc = Hub.utils.esc;
     const now = new Date();
-    const LIMIT = 5;
-    const fmt = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/, (m, p) => '<small>' + p + '</small>');
+    // A tablet on the counter has room for a full day; a phone keeps it short.
+    const LIMIT = (window.innerWidth >= 1000 && window.innerHeight >= 700) ? (window.innerHeight >= 800 ? 9 : 7) : 5;
+    const fmt = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const live = events.filter(ev => {
       const e = ev.end && (ev.end.dateTime || ev.end.date);
       return ev.start.date && !ev.start.dateTime ? true : !e || new Date(e) > now;
@@ -467,10 +468,13 @@ Hub.calendar = {
       const allDay = !ev.start.dateTime;
       const e = ev.end?.dateTime ? new Date(ev.end.dateTime) : null;
       const isNow = !allDay && s <= now && (!e || e > now);
+      const span = allDay ? 'All day' : isNow ? 'Now' + (e ? ' – ' + fmt(e) : '') : fmt(s) + (e ? ' – ' + fmt(e) : '');
       return `<li class="cal-row${isNow ? ' is-now' : ''}${allDay ? ' is-allday' : ''}">
         <span class="cal-dot" aria-hidden="true"></span>
-        <span class="cal-time">${allDay ? 'All day' : isNow ? 'Now' : fmt(s)}</span>
-        <span class="cal-title">${esc(ev.summary || 'Untitled')}</span>
+        <span class="cal-text">
+          <span class="cal-title">${esc(ev.summary || 'Untitled')}</span>
+          <span class="cal-time">${span}</span>
+        </span>
       </li>`;
     };
     const group = (list) => {
@@ -505,7 +509,7 @@ Hub.calendar = {
       <div class="card-title"><h2>Calendar${offline}</h2>
         <div class="agenda-actions">
           ${isFeed ? '' : '<button onclick="Hub.calendar.createQuickEvent()" class="card-link">Add</button>'}
-          <button onclick="Hub.calendar.refreshCalendar()" class="card-link" aria-label="Refresh calendar">Refresh</button>
+          <button onclick="Hub.calendar.refreshCalendar()" class="card-icon" aria-label="Refresh calendar" title="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
         </div>
       </div>
       ${body}${more}

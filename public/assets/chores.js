@@ -81,35 +81,25 @@ Hub.chores = {
         return;
       }
 
-      // Progress bar
-      var pct = Math.round((doneCount / todayAll.length) * 100);
-      var progressColor = pct === 100 ? 'bg-green-500' : '';
-
-      var html = '<div class="mb-3">' +
-        '<div class="flex justify-between text-xs text-gray-400 mb-1">' +
-          '<span>' + doneCount + ' of ' + todayAll.length + ' done</span>' +
-          '<span>' + pct + '%</span>' +
-        '</div>' +
-        '<div class="progress-bar" style="height:0.4rem;">' +
-          '<div class="progress-fill ' + progressColor + '" style="width:' + pct + '%"></div>' +
-        '</div>' +
-      '</div>';
+      // Reminders widget: what's left, said plainly, then the list itself.
+      var html = '<p class="dash-chore-sum"><span class="dash-chore-left">' + todayPending.length + '</span>' +
+        '<span>left · ' + doneCount + ' of ' + todayAll.length + ' done</span></p>';
 
       if (!todayPending.length) {
-        html += '<p class="text-green-400 text-sm font-semibold">All done for today.</p>';
+        html = '<p class="dash-chore-done">All done for today.</p>';
         el.innerHTML = html;
         return;
       }
 
-      html += '<div class="dash-chores">' + todayPending.slice(0, 5).map(function (c) {
+      html += '<div class="dash-chores">' + todayPending.slice(0, 6).map(function (c) {
         return '<button class="dash-chore" onclick="Hub.chores.quickComplete(\'' + c.id + '\')" aria-label="Mark ' + Hub.utils.esc(c.title) + ' done">' +
           '<span class="li-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
           '<span class="dash-chore-title">' + Hub.utils.esc(c.title) + '</span>' +
         '</button>';
       }).join('') + '</div>';
 
-      if (todayPending.length > 5) {
-        html += '<p class="text-xs text-gray-500 mt-2 text-center">+' + (todayPending.length - 5) + ' more</p>';
+      if (todayPending.length > 6) {
+        html += '<button class="card-link dash-add" onclick="Hub.router.go(\'chores\')">' + (todayPending.length - 6) + ' more</button>';
       }
 
       el.innerHTML = html;
